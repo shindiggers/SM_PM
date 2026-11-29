@@ -290,7 +290,12 @@ public class AccountClass extends PocketMoneyRecordClass implements Serializable
                 .replace("-", "")
                 .replace(" ", "")
                 .toLowerCase();
-        return aContext.getResources().getIdentifier(modifiedFileName, "drawable", aContext.getPackageName());
+        int resId = aContext.getResources().getIdentifier(modifiedFileName, "drawable", aContext.getPackageName());
+        if (resId == 0 && !modifiedFileName.startsWith("app_") && !modifiedFileName.startsWith("ic_")) {
+            // Backward compatibility for app icons saved in SQLite without the app_ prefix
+            resId = aContext.getResources().getIdentifier("app_" + modifiedFileName, "drawable", aContext.getPackageName());
+        }
+        return resId;
     }
 
     public void setUrl(String aString) {
@@ -947,23 +952,23 @@ public class AccountClass extends PocketMoneyRecordClass implements Serializable
         if (this.iconFileName == null || this.iconFileName.isEmpty()) {
             switch (this.type) {
                 case Enums.kAccountTypeChecking /*0*/:
-                    this.iconFileName = "checkbook.xml";
+                    this.iconFileName = "app_checkbook.xml";
                     break;
                 case Enums.kAccountTypeCreditCard /*2*/:
                     this.iconFileName = "ic_visa.xml";
                     break;
                 case Enums.kAccountTypeAsset /*3*/:
                 case Enums.kAccountTypeInvestment /*9*/:
-                    this.iconFileName = "asset.xml";
+                    this.iconFileName = "app_asset.xml";
                     break;
                 case Enums.kAccountTypeLiability /*4*/:
-                    this.iconFileName = "liability.xml";
+                    this.iconFileName = "app_liability.xml";
                     break;
                 case Enums.kAccountTypeSavings /*6*/:
-                    this.iconFileName = "savings.xml";
+                    this.iconFileName = "app_savings.xml";
                     break;
                 default:
-                    this.iconFileName = "cash.xml";
+                    this.iconFileName = "app_cash.xml";
                     break;
             }
         }

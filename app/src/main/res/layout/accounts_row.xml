@@ -38,7 +38,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/selected"
         app:layout_constraintTop_toTopOf="parent"
-        tools:src="@drawable/checkbook" />
+        tools:src="@drawable/app_checkbook" />
 
     <TextView
         android:id="@+id/account_name"
@@ -49,13 +49,20 @@
         android:clickable="false"
         android:ellipsize="end"
         android:focusable="false"
-        android:singleLine="true"
+        android:maxLines="2"
         android:text="@string/accounts_edit_account_name"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/total_worth"
+        app:layout_constraintEnd_toStartOf="@+id/amounts_barrier"
         app:layout_constraintStart_toEndOf="@+id/icon_image"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="First Direct Current" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/amounts_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="start"
+        app:constraint_referenced_ids="total_worth,exchange_rate" />
 
     <TextView
         android:id="@+id/total_worth"
@@ -64,7 +71,7 @@
         android:layout_marginEnd="8dp"
         android:clickable="false"
         android:focusable="false"
-        android:gravity="center"
+        android:gravity="end"
         android:singleLine="true"
         android:text="@string/GENERAL_TOTALWORTH"
         app:fontFamily="sans-serif-medium"
@@ -81,7 +88,7 @@
         android:layout_marginEnd="8dp"
         android:clickable="false"
         android:focusable="false"
-        android:gravity="center"
+        android:gravity="end"
         android:singleLine="true"
         android:text="@string/GENERAL_EXCHANGERATE"
         android:textSize="12sp"

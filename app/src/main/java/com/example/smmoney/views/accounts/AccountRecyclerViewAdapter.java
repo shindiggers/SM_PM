@@ -381,7 +381,7 @@ public class AccountRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerVie
             itemView.setTag(this); // Store ViewHolder in tag for context menu
             accountname.setText(account.getAccount());
             accountname.setTextColor(PocketMoneyThemes.primaryCellTextColor());
-            icon_image.setImageResource(account.getIconFileNameResourceIDUsingContext(mContext));
+            AccountTypeIconGridActivity.applyAccountIcon(icon_image, account.getIconFileNameResourceIDUsingContext(mContext));
             
             PMGlobal.programaticUpdate = true;
             selected.setChecked(account.getTotalWorth());
@@ -418,9 +418,9 @@ public class AccountRecyclerViewAdapter extends RecyclerView.Adapter<RecyclerVie
             // 3. Set Details Line (Foreign Amount + Rate)
             if (multi && xrate != 1.0d) {
                 String foreignFormatted = account.formatAmountAsCurrency(foreignBalance);
-                String rateFormatted = CurrencyExt.exchangeRateAsString(xrate);
+                String rateFormatted = new java.text.DecimalFormat("0.000", new java.text.DecimalFormatSymbols(java.util.Locale.US)).format(xrate);
                 exchangeRate.setVisibility(View.VISIBLE);
-                exchangeRate.setText(String.format("%s  |  Rate: %s", foreignFormatted, rateFormatted));
+                exchangeRate.setText(String.format(java.util.Locale.getDefault(), "%s @ %s", foreignFormatted, rateFormatted));
             } else {
                 exchangeRate.setVisibility(View.GONE);
             }

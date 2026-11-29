@@ -96,6 +96,34 @@ public class AccountTypeIconGridActivity extends PocketMoneyActivity {
             "StandardChartered.png",
             "Uno-e.png",
             "SUV.png",
+            "app_airplane.xml",
+            "app_asset.xml",
+            "app_bank.xml",
+            "app_car1.xml",
+            "app_car2.xml",
+            "app_car3.xml",
+            "app_cash.xml",
+            "app_cash2.xml",
+            "app_checkbook.xml",
+            "app_dental.xml",
+            "eCheck.png",
+            "app_envelope.xml",
+            "app_euro.xml",
+            "app_farm.xml",
+            "app_gambling.xml",
+            "app_gold.xml",
+            "app_grocerybag.xml",
+            "app_hotel.xml",
+            "app_house.xml",
+            "app_liability.xml",
+            "app_loans.xml",
+            "app_medical.xml",
+            "app_online.xml",
+            "app_present.xml",
+            "app_rentalcar.xml",
+            "app_savings.xml",
+            "app_store.xml",
+            "app_textbooks.xml",
             "airplane.xml",
             "asset.xml",
             "bank.xml",
@@ -106,7 +134,6 @@ public class AccountTypeIconGridActivity extends PocketMoneyActivity {
             "cash2.xml",
             "checkbook.xml",
             "dental.xml",
-            "eCheck.png",
             "envelope.xml",
             "euro.xml",
             "farm.xml",
@@ -201,34 +228,34 @@ public class AccountTypeIconGridActivity extends PocketMoneyActivity {
                 R.drawable.ic_unicredit,
                 R.drawable.ic_uob_india,
 
-                R.drawable.asset,
-                R.drawable.bank,
-                R.drawable.house,
-                R.drawable.savings,
-                R.drawable.liability,
-                R.drawable.car1,
-                R.drawable.car2,
-                R.drawable.suv,
-                R.drawable.rentalcar,
-                R.drawable.car3,
-                R.drawable.cash,
-                R.drawable.euro,
-                R.drawable.cash2,
-                R.drawable.checkbook,
-                R.drawable.dental,
-                R.drawable.airplane,
-                R.drawable.envelope,
-                R.drawable.farm,
-                R.drawable.gambling,
-                R.drawable.gold,
-                R.drawable.grocerybag,
-                R.drawable.hotel,
-                R.drawable.loans,
-                R.drawable.medical,
-                R.drawable.online,
-                R.drawable.present,
-                R.drawable.store,
-                R.drawable.textbooks};
+                R.drawable.app_asset,
+                R.drawable.app_bank,
+                R.drawable.app_house,
+                R.drawable.app_savings,
+                R.drawable.app_liability,
+                R.drawable.app_car1,
+                R.drawable.app_car2,
+                R.drawable.app_suv,
+                R.drawable.app_rentalcar,
+                R.drawable.app_car3,
+                R.drawable.app_cash,
+                R.drawable.app_euro,
+                R.drawable.app_cash2,
+                R.drawable.app_checkbook,
+                R.drawable.app_dental,
+                R.drawable.app_airplane,
+                R.drawable.app_envelope,
+                R.drawable.app_farm,
+                R.drawable.app_gambling,
+                R.drawable.app_gold,
+                R.drawable.app_grocerybag,
+                R.drawable.app_hotel,
+                R.drawable.app_loans,
+                R.drawable.app_medical,
+                R.drawable.app_online,
+                R.drawable.app_present,
+                R.drawable.app_store,
+                R.drawable.app_textbooks};
 
         ImageAdapter(Context c) {
             this.mContext = c;
@@ -256,9 +283,35 @@ public class AccountTypeIconGridActivity extends PocketMoneyActivity {
             } else {
                 imageView = (ImageView) convertView;
             }
-            imageView.setImageResource(this.mThumbIds[position]);
-            imageView.setTag(this.mThumbIds[position]);
+            int resId = this.mThumbIds[position];
+            applyAccountIcon(imageView, resId);
+            imageView.setTag(resId);
             return imageView;
+        }
+    }
+
+    public static boolean isAppIcon(int resId, Context context) {
+        if (resId == 0 || context == null) return false;
+        try {
+            String entryName = context.getResources().getResourceEntryName(resId);
+            return entryName.startsWith("app_");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void applyAccountIcon(ImageView imageView, int resId) {
+        if (imageView == null) return;
+        if (resId != 0) {
+            imageView.setImageResource(resId);
+            if (isAppIcon(resId, imageView.getContext())) {
+                imageView.setColorFilter(PocketMoneyThemes.accountAppIconTint(), android.graphics.PorterDuff.Mode.SRC_IN);
+            } else {
+                imageView.clearColorFilter();
+            }
+        } else {
+            imageView.setImageDrawable(null);
+            imageView.clearColorFilter();
         }
     }
 
@@ -298,6 +351,6 @@ public class AccountTypeIconGridActivity extends PocketMoneyActivity {
                 return icon;
             }
         }
-        return "checkbook.png";
+        return "app_checkbook.xml";
     }
 }

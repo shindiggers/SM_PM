@@ -64,7 +64,7 @@ public class AccountsEditActivity extends PocketMoneyActivity implements Exchang
             if (selection != null) {
                 this.iconResourceID = Integer.parseInt(selection);
             }
-            this.icon.setImageResource(this.iconResourceID);
+            AccountTypeIconGridActivity.applyAccountIcon(this.icon, this.iconResourceID);
         }
     });
 
@@ -334,7 +334,7 @@ public class AccountsEditActivity extends PocketMoneyActivity implements Exchang
         setupCreditCardSpinners();
         
         this.iconResourceID = this.account.getIconFileNameResourceIDUsingContext(this);
-        this.icon.setImageResource(this.iconResourceID);
+        AccountTypeIconGridActivity.applyAccountIcon(this.icon, this.iconResourceID);
         updateLimitLabel();
     }
 

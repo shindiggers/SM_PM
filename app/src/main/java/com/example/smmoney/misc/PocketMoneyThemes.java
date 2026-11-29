@@ -451,6 +451,10 @@ public class PocketMoneyThemes {
         return chkBoxColorChecked();
     }
 
+    public static int accountAppIconTint() {
+        return chkBoxColorChecked();
+    }
+
     public static ColorStateList bottomNavColorStateList() {
         int[][] states = new int[][]{
                 new int[]{android.R.attr.state_checked},

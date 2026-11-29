@@ -113,7 +113,7 @@ class MainPrefsRowAdapter extends BaseAdapter {
             int[] atemp = new int[11];
             atemp[0] = R.drawable.abouticon;
             atemp[1] = R.drawable.helpicon;
-            atemp[2] = R.drawable.savings;
+            atemp[2] = R.drawable.app_savings;
             atemp[3] = R.drawable.securityicon;
             atemp[4] = R.drawable.currencyicon;
             atemp[5] = R.drawable.filetransfersicon;

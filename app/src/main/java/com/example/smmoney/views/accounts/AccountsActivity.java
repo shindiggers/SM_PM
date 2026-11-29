@@ -828,6 +828,15 @@ public class AccountsActivity extends PocketMoneyActivity implements
             }
 
             @Override
+            public int getDragDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                // Only allow dragging for AccountViewHolder (not Header or Custom)
+                if (viewHolder instanceof AccountRecyclerViewAdapter.AccountViewHolder) {
+                    return super.getDragDirs(recyclerView, viewHolder);
+                }
+                return 0; // Disable drag
+            }
+
+            @Override
             public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
                 // Only allow swiping for AccountViewHolder (not Header or Custom)
                 if (viewHolder instanceof AccountRecyclerViewAdapter.AccountViewHolder) {

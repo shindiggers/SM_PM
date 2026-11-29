@@ -23,6 +23,7 @@ import com.example.smmoney.misc.PocketMoneyThemes;
 import com.example.smmoney.records.AccountClass;
 import com.example.smmoney.views.CheckBoxTint;
 import com.example.smmoney.views.PocketMoneyActivity;
+import com.example.smmoney.views.accounts.AccountTypeIconGridActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -150,7 +151,7 @@ public class BudgetAccountsSelectionActivity extends PocketMoneyActivity {
             holder.subtitle.setTextColor(PocketMoneyThemes.fieldLabelColor());
 
             holder.icon.setVisibility(View.VISIBLE);
-            holder.icon.setImageResource(acc.getIconFileNameResourceIDUsingContext(BudgetAccountsSelectionActivity.this));
+            AccountTypeIconGridActivity.applyAccountIcon(holder.icon, acc.getIconFileNameResourceIDUsingContext(BudgetAccountsSelectionActivity.this));
 
             holder.checkBox.setChecked(acc.getIncludeInBudgets());
             CheckBoxTint.colorCheckBox(holder.checkBox);
