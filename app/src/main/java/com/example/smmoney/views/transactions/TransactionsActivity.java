@@ -178,7 +178,9 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
                     } else {
                         this._filter = (FilterClass) Objects.requireNonNull(result.getData().getExtras()).getSerializable("Filter");
                     }
-                    if (this._filter != null && this._filter.getAccount() != null && this._filter.getAccount().equals(context.getString(R.string.FILTERS_CURRENT_ACCOUNT))) {
+                    if (this._filter != null && this._filter.getAccount() != null &&
+                            (this._filter.getAccount().equals(context.getString(R.string.FILTERS_CURRENT_ACCOUNT)) ||
+                             (this._filter.getAccount().equals("Current Account") && !currentAccount.equals("Current Account")))) {
                         this._filter.setAccount(currentAccount);
                     }
                     
@@ -265,13 +267,13 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
         if (this._filter == null) return false;
         // If launched directly from Saved Filters, a filter is active if it has criteria or a filter name
         if (this.isDirectFilterLaunch) {
-            return !this._filter.isDefaultFilter() || 
+            return this._filter.hasCriteria() || 
                    (!this._filter.getFilterName().isEmpty() && !this._filter.getFilterName().equals(this._filter.getAccount()));
         }
-        if (!this._filter.isDefaultFilter()) return true;
+        if (this._filter.hasCriteria()) return true;
         if (this.initialFilter != null) {
             return !Objects.equals(this._filter.getAccount(), this.initialFilter.getAccount()) ||
-                   !this._filter.isDefaultFilter();
+                   this._filter.hasCriteria();
         }
         return false;
     }

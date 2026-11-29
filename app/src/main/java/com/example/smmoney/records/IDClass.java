@@ -214,6 +214,10 @@ public class IDClass extends PocketMoneyRecordClass {
         }
     }
 
+    public static ArrayList<String> allIDsInDatabase() {
+        return allCategoriesInDatabase();
+    }
+
     public static ArrayList<String> allCategoriesInDatabase() {
         ArrayList<String> array = new ArrayList<>();
         SQLiteQueryBuilder qb = new SQLiteQueryBuilder();

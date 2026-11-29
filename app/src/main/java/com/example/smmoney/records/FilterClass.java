@@ -461,17 +461,17 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
         return list;
     }
 
-    public boolean isDefaultFilter() {
+    public boolean hasCriteria() {
         hydrate();
-        boolean defaultType = (this.type == Enums.kTransactionTypeAll);
-        boolean defaultCleared = (this.cleared == Enums.kClearedDoesntMatter);
-        boolean defaultDate = (this.date == null || this.date.isEmpty() || this.date.equals(SMMoney.getAppContext().getString(R.string.FILTER_DATES_ALL)));
-        boolean defaultCategory = (this.category == null || this.category.isEmpty() || this.category.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)));
-        boolean defaultPayee = (this.payee == null || this.payee.isEmpty() || this.payee.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)));
-        boolean defaultClass = (this.className == null || this.className.isEmpty() || this.className.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)));
-        boolean defaultId = (this.checkNumber == null || this.checkNumber.isEmpty() || this.checkNumber.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)));
-        boolean defaultSpotlight = (this.spotlight == null || this.spotlight.isEmpty());
-        return defaultType && defaultCleared && defaultDate && defaultCategory && defaultPayee && defaultClass && defaultId && defaultSpotlight;
+        boolean hasType = (this.type != Enums.kTransactionTypeAll);
+        boolean hasCleared = (this.cleared != Enums.kClearedDoesntMatter);
+        boolean hasDate = (this.date != null && !this.date.isEmpty() && !this.date.equals(SMMoney.getAppContext().getString(R.string.FILTER_DATES_ALL)));
+        boolean hasCategory = (this.category != null && !this.category.isEmpty() && !this.category.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)));
+        boolean hasPayee = (this.payee != null && !this.payee.isEmpty() && !this.payee.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)));
+        boolean hasClass = (this.className != null && !this.className.isEmpty() && !this.className.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)));
+        boolean hasId = (this.checkNumber != null && !this.checkNumber.isEmpty() && !this.checkNumber.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)));
+        boolean hasSpotlight = (this.spotlight != null && !this.spotlight.isEmpty());
+        return hasType || hasCleared || hasDate || hasCategory || hasPayee || hasClass || hasId || hasSpotlight;
     }
 
     public String generateSummaryString() {
@@ -779,9 +779,11 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
             if (this.account.contains(";") || this.account.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS))) {
                 content.put("accountID", this.account);
             } else {
-                int acctID = AccountClass.idForAccount(this.account);
-                if (this.account.equals(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT))) {
+                int acctID;
+                if (this.account.equals(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT)) || this.account.equals("Current Account") && AccountClass.idForAccount("Current Account") == 0) {
                     acctID = Enums.kFilterCurrentAccountID;
+                } else {
+                    acctID = AccountClass.idForAccount(this.account);
                 }
                 content.put("accountID", acctID);
             }
@@ -1131,5 +1133,232 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
             Log.e(SMMoney.TAG, "Error while creating XML");
             return "";
         }
+    }
+
+    /**
+     * Runs a fast cumulative query counting transactions matching all active filter criteria
+     * except for the target lookup dimension, grouped by the target dimension.
+     */
+    public static java.util.Map<String, Integer> queryItemCountsForFilter(FilterClass filter, int targetLookupType) {
+        java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+        if (filter == null) {
+            return counts;
+        }
+
+        // Determine target column and whether splits table is required
+        String targetCol;
+        boolean targetIsSplit;
+        switch (targetLookupType) {
+            case 9 /* FILTER_ACCOUNTS */:
+                targetCol = "a.account";
+                targetIsSplit = false;
+                break;
+            case 11 /* FILTER_PAYEES */:
+                targetCol = "t.payee";
+                targetIsSplit = false;
+                break;
+            case 14 /* FILTER_CATEGORIES */:
+                targetCol = "s.categoryID";
+                targetIsSplit = true;
+                break;
+            case 15 /* FILTER_CLASSES */:
+                targetCol = "s.classID";
+                targetIsSplit = true;
+                break;
+            default:
+                return counts;
+        }
+
+        StringBuilder where = new StringBuilder("t.deleted = 0 AND t.type <> 5");
+        ArrayList<String> args = new ArrayList<>();
+
+        // 1. Account criteria (if not target)
+        if (targetLookupType != 9) {
+            String acc = filter.getAccount();
+            if (acc != null && !acc.isEmpty() && !acc.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS))) {
+                ArrayList<String> accounts = new ArrayList<>();
+                for (String a : acc.split(";")) {
+                    String trimmed = a.trim();
+                    if (!trimmed.isEmpty() && !trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS))
+                            && !trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT))) {
+                        // Include real accounts, even if the user named an account "Current Account"
+                        accounts.add(trimmed);
+                    }
+                }
+                if (!accounts.isEmpty()) {
+                    where.append(" AND a.account IN (");
+                    for (int i = 0; i < accounts.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(accounts.get(i));
+                    }
+                    where.append(")");
+                }
+            }
+        }
+
+        // 2. Date criteria
+        if (filter.getDateFrom() != null && filter.getDateTo() != null) {
+            double from = filter.internalDateAsDateUsingFromDate(true);
+            double to = filter.internalDateAsDateUsingFromDate(false);
+            where.append(" AND t.date >= ? AND t.date <= ?");
+            args.add(String.valueOf(from));
+            args.add(String.valueOf(to));
+        }
+
+        // 3. Cleared criteria
+        if (filter.getCleared() == Enums.kClearedCleared) {
+            where.append(" AND t.cleared = 1");
+        } else if (filter.getCleared() == Enums.kClearedUncleared) {
+            where.append(" AND t.cleared = 0");
+        }
+
+        // 4. Payee criteria (if not target)
+        if (targetLookupType != 11) {
+            String payeeStr = filter.getPayee();
+            if (payeeStr != null && !payeeStr.isEmpty() && !payeeStr.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES))) {
+                ArrayList<String> payees = new ArrayList<>();
+                for (String p : payeeStr.split(";")) {
+                    String trimmed = p.trim();
+                    if (!trimmed.isEmpty() && !trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES))) {
+                        payees.add(trimmed);
+                    }
+                }
+                if (!payees.isEmpty()) {
+                    where.append(" AND t.payee IN (");
+                    for (int i = 0; i < payees.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(payees.get(i));
+                    }
+                    where.append(")");
+                }
+            }
+        }
+
+        // 5. Category criteria (if not target)
+        boolean hasCategoryFilter = false;
+        if (targetLookupType != 14) {
+            String catStr = filter.getCategory();
+            if (catStr != null && !catStr.isEmpty() && !catStr.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES))) {
+                hasCategoryFilter = true;
+                ArrayList<String> categories = new ArrayList<>();
+                boolean includeUnfiled = false;
+                for (String c : catStr.split(";")) {
+                    String trimmed = c.trim();
+                    if (trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED))) {
+                        includeUnfiled = true;
+                    } else if (!trimmed.isEmpty() && !trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES))) {
+                        categories.add(trimmed);
+                    }
+                }
+                if (!categories.isEmpty() && includeUnfiled) {
+                    where.append(" AND (s.categoryID IN (");
+                    for (int i = 0; i < categories.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(categories.get(i));
+                    }
+                    where.append(") OR s.categoryID IS NULL OR s.categoryID = '')");
+                } else if (!categories.isEmpty()) {
+                    where.append(" AND s.categoryID IN (");
+                    for (int i = 0; i < categories.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(categories.get(i));
+                    }
+                    where.append(")");
+                } else if (includeUnfiled) {
+                    where.append(" AND (s.categoryID IS NULL OR s.categoryID = '')");
+                }
+            }
+        }
+
+        // 6. Class criteria (if not target)
+        boolean hasClassFilter = false;
+        if (targetLookupType != 15) {
+            String classStr = filter.getClassName();
+            if (classStr != null && !classStr.isEmpty() && !classStr.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES))) {
+                hasClassFilter = true;
+                ArrayList<String> classes = new ArrayList<>();
+                boolean includeUnfiled = false;
+                for (String cl : classStr.split(";")) {
+                    String trimmed = cl.trim();
+                    if (trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED))) {
+                        includeUnfiled = true;
+                    } else if (!trimmed.isEmpty() && !trimmed.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES))) {
+                        classes.add(trimmed);
+                    }
+                }
+                if (!classes.isEmpty() && includeUnfiled) {
+                    where.append(" AND (s.classID IN (");
+                    for (int i = 0; i < classes.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(classes.get(i));
+                    }
+                    where.append(") OR s.classID IS NULL OR s.classID = '')");
+                } else if (!classes.isEmpty()) {
+                    where.append(" AND s.classID IN (");
+                    for (int i = 0; i < classes.size(); i++) {
+                        if (i > 0) where.append(",");
+                        where.append("?");
+                        args.add(classes.get(i));
+                    }
+                    where.append(")");
+                } else if (includeUnfiled) {
+                    where.append(" AND (s.classID IS NULL OR s.classID = '')");
+                }
+            }
+        }
+
+        boolean needSplits = targetIsSplit || hasCategoryFilter || hasClassFilter;
+
+        String sql = buildGroupBySql(targetCol, where.toString(), needSplits);
+
+        Cursor c = Database.rawQuery(sql, args.toArray(new String[0]));
+        if (c != null) {
+            while (c.moveToNext()) {
+                String name = c.getString(0);
+                int count = c.getInt(1);
+                if (name != null && !name.trim().isEmpty() && count > 0) {
+                    counts.put(name.trim(), count);
+                }
+            }
+            c.close();
+        }
+
+        // For Category or Class, also count "Unfiled" (where categoryID / classID is null or empty)
+        if (targetLookupType == 14 || targetLookupType == 15) {
+            String unfiledSql = "SELECT COUNT(DISTINCT t.transactionID) FROM transactions t " +
+                    "INNER JOIN accounts a ON t.accountID = a.accountID " +
+                    "LEFT JOIN splits s ON t.transactionID = s.transactionID " +
+                    "WHERE " + where + " AND (s.splitID IS NULL OR " + targetCol + " IS NULL OR " + targetCol + " = '')";
+
+            Cursor unfiledC = Database.rawQuery(unfiledSql, args.toArray(new String[0]));
+            if (unfiledC != null) {
+                if (unfiledC.moveToFirst()) {
+                    int unfiledCount = unfiledC.getInt(0);
+                    if (unfiledCount > 0) {
+                        counts.put(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED), unfiledCount);
+                    }
+                }
+                unfiledC.close();
+            }
+        }
+
+        return counts;
+    }
+
+    private static String buildGroupBySql(String targetCol, String where, boolean needSplits) {
+        StringBuilder sql = new StringBuilder("SELECT ");
+        sql.append(targetCol).append(", COUNT(DISTINCT t.transactionID) FROM transactions t ");
+        sql.append("INNER JOIN accounts a ON t.accountID = a.accountID ");
+        if (needSplits) {
+            sql.append("LEFT JOIN splits s ON t.transactionID = s.transactionID ");
+        }
+        sql.append("WHERE ").append(where).append(" AND ").append(targetCol).append(" IS NOT NULL AND ").append(targetCol).append(" != '' ");
+        sql.append("GROUP BY ").append(targetCol);
+        return sql.toString();
     }
 }

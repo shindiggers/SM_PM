@@ -514,7 +514,11 @@
     <string name="FILTER_DATES_CUSTOM">Custom &#8230;</string>
     <string name="FILTER_DATES_RECENTLYCHANGED">Recent Changes</string>
     <string name="FILTER_DATES_MODIFIEDTODAY">Modified Today</string>
-    <string name="FILTERS_CURRENT_ACCOUNT">Current Account</string>
+    <string name="FILTERS_CURRENT_ACCOUNT">Currently Active Account</string>
+    <string name="LOOKUP_MATCHING_ITEMS">Matching Transactions</string>
+    <string name="LOOKUP_NO_MATCHING_ITEMS">No matching transactions</string>
+    <string name="LOOKUP_OTHER_ITEMS">Other Items</string>
+    <string name="LOOKUP_SEARCH_HINT">Search…</string>
     <string name="FILTER_UNCLEARED">Uncleared</string>
     <string name="FILTER_DOESNTMATTER">Doesn\'t Matter</string>
     <string name="FILTER_DATES_TODAY">Today</string>
@@ -672,20 +676,17 @@
     <!--  endondate.xml, filter_edit.xml, filter_main.xml, fromtodate.xml    -->
     <!-- =================================================================== -->
     <string name="FILTER_NAME">Filter Name</string>
+    <string name="FILTER_NAME_HINT">Name to save (optional)</string>
     <string name="EDIT_FUTUREBALANCE_ENDONDATE">End on date</string>
-    <string name="FILTERS_RESET">Reset filter and return to register</string>
-    <string name="FILTERS_CURRENT">Current filter</string>
     <string name="FILTERS_SAVED">Saved Filters</string>
     <string name="FILTERS_QUICK_FILTER">Quick Filter</string>
     <string name="FILTERS_APPLY_SAVED_FILTER">Apply a saved filter</string>
-    <string name="FILTERS_FILTERED_SUFFIX">(Filtered)</string>
     <string name="FILTERS_NO_SAVED_FILTERS">No saved filters found</string>
     <string name="FILTERS_DATES_STATUS_TYPE">Dates, status &amp; type</string>
     <plurals name="filters_overflow_more">
         <item quantity="one">+%1$d more</item>
         <item quantity="other">+%1$d more</item>
     </plurals>
-    <string name="FILTERS_DISPLAY_ALL_ACCOUNT_TRANS">Display all %1$s transactions</string>
     <string name="FILTERS_DISPLAY_ALL_TRANS">Display all transactions</string>
     <string name="FILTERS_DISPLAY_ALL_TRANS_SUBTITLE">All transactions across all accounts</string>
     <string name="FILTER_DELETE_CONFIRM">Are you sure you want to delete this filter?</string>
@@ -859,7 +860,6 @@
     <string name="content_description_open_account_pick_list">Open account pick list</string>
     <string name="content_description_image_of_a_calendar">Image of a calendar</string>
     <string name="contentDescription_image_for_account">Image for account</string>
-    <string name="content_desctiption_select_filter">Select filter</string>
     <string name="content_description_camera_image">Image of a camera</string>
     <string name="content_description_open_filter_edit_dialogue">Open filter edit dialogue</string>
     <string name="content_description_receipt_image">Receipt image</string>

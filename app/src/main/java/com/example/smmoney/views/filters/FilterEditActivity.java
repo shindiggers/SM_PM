@@ -127,16 +127,14 @@ public class FilterEditActivity extends PocketMoneyActivity {
         if (extras != null) {
             this.filter = androidx.core.os.BundleCompat.getSerializable(extras, "Filter", FilterClass.class);
         }
-        if (this.filter == null) {
-            this.filter = new FilterClass();
-        }
-        this.filter.hydrate();
-        this.initialSnapshot = this.filter.copy();
-
         this.currentActivity = this;
         setContentView(R.layout.filter_edit);
         loadInfo();
         setupButtons();
+
+        // Capture initial snapshot AFTER loadInfo() has populated current selections and normalized fields
+        saveInfo();
+        this.initialSnapshot = this.filter.copy();
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
@@ -184,7 +182,7 @@ public class FilterEditActivity extends PocketMoneyActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
         if (id == MENU_APPLY) {
-            applyWithoutSaving();
+            applyOrSave();
             finish();
             return true;
         } else if (id == MENU_SAVED_FILTERS) {
@@ -417,6 +415,18 @@ public class FilterEditActivity extends PocketMoneyActivity {
         i.putExtra("type", sectionType);
         i.putExtra("isMultiSelect", true);
         i.putExtra("currentSelection", getSelectionForType(sectionType));
+
+        // Create a current snapshot of filter values
+        FilterClass filterSnapshot = this.filter.copy();
+        filterSnapshot.setAccount(this.currentAccountsSelection.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)) ? "" : this.currentAccountsSelection);
+        filterSnapshot.setPayee(this.currentPayeesSelection.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)) ? "" : this.currentPayeesSelection);
+        filterSnapshot.setCheckNumber(this.currentIdsSelection.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)) ? "" : this.currentIdsSelection);
+        filterSnapshot.setCategory(this.currentCategoriesSelection.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)) ? "" : this.currentCategoriesSelection);
+        filterSnapshot.setClassName(this.currentClassesSelection.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)) ? "" : this.currentClassesSelection);
+        filterSnapshot.setTypeFromString(this.transactionTypeTextView.getText().toString());
+        filterSnapshot.setClearedFromString(this.clearedTextView.getText().toString());
+
+        i.putExtra("filter_context", filterSnapshot);
         lookupLauncher.launch(i);
     }
 
@@ -445,21 +455,65 @@ public class FilterEditActivity extends PocketMoneyActivity {
         if (this.clearedTextView != null) {
             current.setClearedFromString(this.clearedTextView.getText().toString());
         }
+        if (this.datesTextView != null) {
+            String dateText = this.datesTextView.getText().toString();
+            if (!this.initialSnapshot.isCustomDate()) {
+                current.setDate(dateText);
+            }
+        }
         current.setAccount(Objects.equals(this.currentAccountsSelection, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)) ? "" : this.currentAccountsSelection);
         current.setPayee(Objects.equals(this.currentPayeesSelection, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)) ? "" : this.currentPayeesSelection);
         current.setCheckNumber(Objects.equals(this.currentIdsSelection, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)) ? "" : this.currentIdsSelection);
         current.setCategory(Objects.equals(this.currentCategoriesSelection, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)) ? "" : this.currentCategoriesSelection);
         current.setClassName(Objects.equals(this.currentClassesSelection, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)) ? "" : this.currentClassesSelection);
 
-        if (!Objects.equals(this.initialSnapshot.getFilterName(), current.getFilterName())) return true;
-        if (this.initialSnapshot.getType() != current.getType()) return true;
-        if (this.initialSnapshot.getCleared() != current.getCleared()) return true;
-        if (!Objects.equals(this.initialSnapshot.getDate(), current.getDate())) return true;
-        if (!Objects.equals(this.initialSnapshot.getAccount(), current.getAccount())) return true;
-        if (!Objects.equals(this.initialSnapshot.getPayee(), current.getPayee())) return true;
-        if (!Objects.equals(this.initialSnapshot.getCheckNumber(), current.getCheckNumber())) return true;
-        if (!Objects.equals(this.initialSnapshot.getCategory(), current.getCategory())) return true;
-        if (!Objects.equals(this.initialSnapshot.getClassName(), current.getClassName())) return true;
+        if (!Objects.equals(this.initialSnapshot.getFilterName(), current.getFilterName())) {
+            return true;
+        }
+        if (this.initialSnapshot.getType() != current.getType()) {
+            return true;
+        }
+        if (this.initialSnapshot.getCleared() != current.getCleared()) {
+            return true;
+        }
+        
+        String initialDate = this.initialSnapshot.getDate();
+        String currentDate = current.getDate();
+        if (initialDate == null || initialDate.isEmpty()) initialDate = SMMoney.getAppContext().getString(R.string.FILTER_DATES_ALL);
+        if (currentDate == null || currentDate.isEmpty()) currentDate = SMMoney.getAppContext().getString(R.string.FILTER_DATES_ALL);
+        if (!initialDate.equals(currentDate)) {
+            return true;
+        }
+
+        String initialAcc = this.initialSnapshot.getAccount() == null ? "" : this.initialSnapshot.getAccount();
+        String currentAcc = current.getAccount() == null ? "" : current.getAccount();
+        if (!initialAcc.equals(currentAcc)) {
+            return true;
+        }
+
+        String initialPayee = this.initialSnapshot.getPayee() == null ? "" : this.initialSnapshot.getPayee();
+        String currentPayee = current.getPayee() == null ? "" : current.getPayee();
+        if (!initialPayee.equals(currentPayee)) {
+            return true;
+        }
+
+        String initialCheck = this.initialSnapshot.getCheckNumber() == null ? "" : this.initialSnapshot.getCheckNumber();
+        String currentCheck = current.getCheckNumber() == null ? "" : current.getCheckNumber();
+        if (!initialCheck.equals(currentCheck)) {
+            return true;
+        }
+
+        String initialCat = this.initialSnapshot.getCategory() == null ? "" : this.initialSnapshot.getCategory();
+        String currentCat = current.getCategory() == null ? "" : current.getCategory();
+        if (!initialCat.equals(currentCat)) {
+            return true;
+        }
+
+        String initialClass = this.initialSnapshot.getClassName() == null ? "" : this.initialSnapshot.getClassName();
+        String currentClass = current.getClassName() == null ? "" : current.getClassName();
+        if (!initialClass.equals(currentClass)) {
+            return true;
+        }
 
         if (this.initialSnapshot.isCustomDate()) {
             if (this.initialSnapshot.getDateFrom() != null && current.getDateFrom() != null &&
@@ -479,9 +533,18 @@ public class FilterEditActivity extends PocketMoneyActivity {
         return false;
     }
 
-    private void applyWithoutSaving() {
+    private void applyOrSave() {
         saveInfo();
-        this.filter.setCustomFilter(true);
+        String name = this.filter.getFilterName();
+        boolean hasName = (name != null && !name.trim().isEmpty() && !name.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)));
+        
+        if (hasName || this.filter.filterID != 0) {
+            this.filter.setCustomFilter(false);
+            this.filter.saveToDataBaseAndUpdateTimeStamp(true);
+        } else {
+            this.filter.setCustomFilter(true);
+        }
+        
         Intent i = new Intent();
         i.putExtra("Filter", this.filter);
         setResult(1, i);

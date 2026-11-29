@@ -1,8 +1,6 @@
 package com.example.smmoney.views.lookups;
 
 import android.content.Intent;
-import java.util.ArrayList;
-import java.util.List;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -10,6 +8,8 @@ import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -27,9 +27,9 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import androidx.core.os.BundleCompat;
 import com.example.smmoney.R;
 import com.example.smmoney.SMMoney;
-import com.google.android.material.snackbar.Snackbar;
 import com.example.smmoney.database.AccountDB;
 import com.example.smmoney.misc.PocketMoneyThemes;
 import com.example.smmoney.misc.Prefs;
@@ -42,7 +42,12 @@ import com.example.smmoney.records.IDClass;
 import com.example.smmoney.records.PayeeClass;
 import com.example.smmoney.records.RepeatingTransactionClass;
 import com.example.smmoney.views.PocketMoneyActivity;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 public class LookupsListActivity extends PocketMoneyActivity {
@@ -66,12 +71,14 @@ public class LookupsListActivity extends PocketMoneyActivity {
     public static final int ID_LOOKUP = 7;
     public static final int PAYEE_LOOKUP = 4;
     public static final int REPEAT_TYPE = 16;
+
     private int currentType;
     private boolean isMultiSelect = false;
     private boolean mIsUpdatingCheckState = false;
     private RecyclerView recyclerView;
     private LookupRecyclerViewAdapter adapter;
-    private ArrayList<String> theStrings = null;
+    private ArrayList<LookupItem> lookupItems = new ArrayList<>();
+    private FilterClass filterContext;
 
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -80,6 +87,9 @@ public class LookupsListActivity extends PocketMoneyActivity {
         if (extras != null) {
             this.currentType = extras.getInt("type");
             this.isMultiSelect = extras.getBoolean("isMultiSelect", false);
+            if (extras.containsKey("filter_context")) {
+                this.filterContext = BundleCompat.getSerializable(extras, "filter_context", FilterClass.class);
+            }
         }
         setupView();
         setupList();
@@ -132,12 +142,29 @@ public class LookupsListActivity extends PocketMoneyActivity {
         this.recyclerView.setLayoutManager(new LinearLayoutManager(this));
         this.adapter = new LookupRecyclerViewAdapter(this, this.isMultiSelect);
         this.recyclerView.setAdapter(this.adapter);
-        
-        this.adapter.setOnItemClickListener(position -> {
+
+        TextInputEditText searchEditText = findViewById(R.id.search_edit_text);
+        if (searchEditText != null) {
+            searchEditText.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    adapter.filter(s != null ? s.toString() : "");
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
+
+        this.adapter.setOnItemClickListener((item, position) -> {
+            if (item.isHeader() || item.isInfo()) return;
             if (!LookupsListActivity.this.isMultiSelect) {
-                LookupsListActivity.this.onListItemClick(position);
+                LookupsListActivity.this.onListItemClick(item.getKey());
             } else {
-                LookupsListActivity.this.handleMultiClick(position);
+                LookupsListActivity.this.handleMultiClick(item);
             }
         });
 
@@ -149,15 +176,27 @@ public class LookupsListActivity extends PocketMoneyActivity {
                 }
 
                 @Override
+                public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                    int pos = viewHolder.getBindingAdapterPosition();
+                    LookupItem item = adapter.getItem(pos);
+                    if (item == null || item.isHeader() || item.isInfo() || isAllItem(item) || item.getKey().equals(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED))) {
+                        return 0; // Header, info, and special items cannot be swiped
+                    }
+                    return super.getSwipeDirs(recyclerView, viewHolder);
+                }
+
+                @Override
                 public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                     int position = viewHolder.getBindingAdapterPosition();
                     if (position == RecyclerView.NO_POSITION) return;
+                    LookupItem item = adapter.getItem(position);
+                    if (item == null || item.isHeader() || item.isInfo()) return;
 
                     if (direction == ItemTouchHelper.RIGHT) {
-                        renameItem(position);
+                        renameItem(item.getText());
                         adapter.notifyItemChanged(position);
                     } else if (direction == ItemTouchHelper.LEFT) {
-                        deleteItem(position);
+                        deleteItem(item.getText());
                         adapter.notifyItemChanged(position);
                     }
                 }
@@ -224,149 +263,377 @@ public class LookupsListActivity extends PocketMoneyActivity {
         return this.currentType == PAYEE_LOOKUP || this.currentType == CATEGORY_LOOKUP || this.currentType == CLASS_LOOKUP || this.currentType == ID_LOOKUP;
     }
 
-    private void handleMultiClick(int position) {
+    private void handleMultiClick(LookupItem clickedItem) {
         if (mIsUpdatingCheckState) return;
-        
-        String clickedItem = this.theStrings.get(position);
-        boolean isNowChecked = !this.adapter.isItemChecked(position);
-        
+
+        String key = clickedItem.getKey();
+        boolean isNowChecked = !this.adapter.isItemChecked(key);
         mIsUpdatingCheckState = true;
-        this.adapter.setItemChecked(position, isNowChecked);
+        this.adapter.setItemChecked(key, isNowChecked);
 
         if (isAllItem(clickedItem)) {
             if (isNowChecked) {
                 // Uncheck everything else if "All" is selected
-                for (int i = 0; i < this.theStrings.size(); i++) {
-                    if (i != position) {
-                        this.adapter.setItemChecked(i, false);
+                Set<String> selected = new LinkedHashSet<>(this.adapter.getSelectedKeys());
+                for (String k : selected) {
+                    if (!k.equals(key)) {
+                        this.adapter.setItemChecked(k, false);
                     }
                 }
             }
         } else if (isNowChecked) {
             // If a specific item is selected, uncheck any "All" items
-            for (int i = 0; i < this.theStrings.size(); i++) {
-                if (isAllItem(this.theStrings.get(i))) {
-                    this.adapter.setItemChecked(i, false);
+            Set<String> selected = new LinkedHashSet<>(this.adapter.getSelectedKeys());
+            for (String k : selected) {
+                LookupItem item = findItemByKey(k);
+                if (isAllItem(item)) {
+                    this.adapter.setItemChecked(k, false);
                 }
             }
         }
         mIsUpdatingCheckState = false;
     }
 
-    private boolean isAllItem(String item) {
-        return item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)) ||
-               item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)) ||
-               item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)) ||
-               item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)) ||
-               item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)) ||
-               item.equals(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT));
+    private LookupItem findItemByKey(String key) {
+        for (LookupItem item : this.lookupItems) {
+            if (!item.isHeader() && item.getKey().equals(key)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private boolean isAllItem(LookupItem item) {
+        if (item == null || item.isHeader()) return false;
+        String key = item.getKey();
+        return key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)) ||
+               key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)) ||
+               key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)) ||
+               key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)) ||
+               key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)) ||
+               (this.currentType == FILTER_ACCOUNTS && key.equals(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT)));
     }
 
     private void setupList() {
-        int i = 0;
-        boolean alphabetList = false;
+        this.lookupItems = new ArrayList<>();
+        ArrayList<String> strings;
+
         switch (this.currentType) {
             case ACCOUNT_TYPE_LOOKUP /*1*/:
-                this.theStrings = AccountClass.accountTypes();
+                strings = AccountClass.accountTypes();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case ACCOUNT_LOOKUP /*3*/:
             case ACCOUNT_LOOKUP_TRANS /*17*/:
-                this.theStrings = queryForAccounts();
+                strings = queryForAccounts();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case PAYEE_LOOKUP /*4*/:
-                alphabetList = true;
-                this.theStrings = PayeeClass.allPayeesInDatabase();
+                strings = PayeeClass.allPayeesInDatabase();
+                strings.sort(String.CASE_INSENSITIVE_ORDER);
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case CATEGORY_LOOKUP /*5*/:
-                alphabetList = true;
-                this.theStrings = CategoryClass.allCategoryNamesInDatabase();
+                strings = CategoryClass.allCategoryNamesInDatabase();
+                strings.sort(String.CASE_INSENSITIVE_ORDER);
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case CLASS_LOOKUP /*6*/:
-                this.theStrings = ClassNameClass.allClassNamesInDatabase();
+                strings = ClassNameClass.allClassNamesInDatabase();
+                strings.sort(String.CASE_INSENSITIVE_ORDER);
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case ID_LOOKUP /*7*/:
-                this.theStrings = IDClass.allCategoriesInDatabase();
+                strings = IDClass.allIDsInDatabase();
+                strings.sort(String.CASE_INSENSITIVE_ORDER);
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
-            case FILTER_IDS /*12*/:
-                this.theStrings = IDClass.allCategoriesInDatabase();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS));
-                break;
+
             case FILTER_TRANSACTION_TYPE /*8*/:
-                this.theStrings = FilterClass.transactionTypes();
+                strings = FilterClass.transactionTypes();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case FILTER_ACCOUNTS /*9*/:
-                this.theStrings = queryForAccounts();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS));
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT)));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_ACCOUNTS)));
+                populateGroupedOrFlatAccounts();
                 break;
+
             case FILTER_DATES /*10*/:
                 Bundle bundle = getIntent().getExtras();
-                this.theStrings = FilterClass.dateRanges();
-                if (bundle != null) {
-                    this.theStrings.add(ACCOUNT_TYPE_LOOKUP, this.theStrings.remove(ACCOUNT_TYPE_LOOKUP) + "\n" + bundle.getString("FromDate") + "<->" + bundle.getString("ToDate"));
+                strings = FilterClass.dateRanges();
+                if (bundle != null && strings.size() > ACCOUNT_TYPE_LOOKUP) {
+                    strings.add(ACCOUNT_TYPE_LOOKUP, strings.remove(ACCOUNT_TYPE_LOOKUP) + "\n" + bundle.getString("FromDate") + "<->" + bundle.getString("ToDate"));
+                }
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
                 }
                 break;
+
             case FILTER_PAYEES /*11*/:
-                alphabetList = true;
-                this.theStrings = PayeeClass.allPayeesInDatabase();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_PAYEES)));
+                populateGroupedOrFlatPayees();
                 break;
-            case FILTER_CLEARED /*13*/:
-                this.theStrings = FilterClass.clearedTypes();
-                break;
-            case FILTER_CATEGORIES /*14*/:
-                this.theStrings = CategoryClass.allCategoryNamesInDatabase();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED));
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES));
-                break;
-            case FILTER_CLASSES /*15*/:
-                this.theStrings = ClassNameClass.allClassNamesInDatabase();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED));
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES));
-                break;
-            case REPEAT_TYPE /*16*/:
-                this.theStrings = new ArrayList<>();
-                String[] types = RepeatingTransactionClass.types();
-                int length = types.length;
-                while (i < length) {
-                    this.theStrings.add(types[i]);
-                    i += ACCOUNT_TYPE_LOOKUP;
+
+            case FILTER_IDS /*12*/:
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_IDS)));
+                strings = IDClass.allIDsInDatabase();
+                strings.sort(String.CASE_INSENSITIVE_ORDER);
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
                 }
                 break;
+
+            case FILTER_CLEARED /*13*/:
+                strings = FilterClass.clearedTypes();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
+                break;
+
+            case FILTER_CATEGORIES /*14*/:
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CATEGORIES)));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED)));
+                populateGroupedOrFlatCategories();
+                break;
+
+            case FILTER_CLASSES /*15*/:
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_ALL_CLASSES)));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED)));
+                populateGroupedOrFlatClasses();
+                break;
+
+            case REPEAT_TYPE /*16*/:
+                for (String type : RepeatingTransactionClass.types()) {
+                    this.lookupItems.add(LookupItem.item(type));
+                }
+                break;
+
             case ACCOUNT_LOOKUP_WITH_NONE /*18*/:
-                this.theStrings = queryForAccounts();
-                this.theStrings.add(0, SMMoney.getAppContext().getString(R.string.GENERAL_NONE));
+                this.lookupItems.add(LookupItem.item(SMMoney.getAppContext().getString(R.string.GENERAL_NONE)));
+                strings = queryForAccounts();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case BUDGET_TYPE /*19*/:
-                this.theStrings = CategoryClass.budgetTypes();
+                strings = CategoryClass.budgetTypes();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             case BUDGET_PERIOD /*20*/:
-                this.theStrings = CategoryClass.periods();
+                strings = CategoryClass.periods();
+                for (String s : strings) {
+                    if (s != null && !s.isEmpty()) this.lookupItems.add(LookupItem.item(s));
+                }
                 break;
+
             default:
-                this.theStrings = new ArrayList<>();
-                this.theStrings.add("Invalid Type Passed to LookupList");
+                this.lookupItems.add(LookupItem.item("Invalid Type Passed to LookupList"));
                 break;
         }
-        int size = this.theStrings.size();
-        int i2 = 0;
-        while (i2 < size) {
-            if (this.theStrings.get(i2) == null) {
-                this.theStrings.remove(i2);
-                size--;
-                i2--;
-            }
-            i2 += ACCOUNT_TYPE_LOOKUP;
-        }
-        
-        if (alphabetList) {
-            this.theStrings.sort(String.CASE_INSENSITIVE_ORDER);
-        }
-        
-        this.adapter.setItems(this.theStrings);
-        
+
+        this.adapter.setItems(this.lookupItems);
+
         if (this.isMultiSelect) {
             preCheckItems();
+        }
+    }
+
+    private void populateGroupedOrFlatAccounts() {
+        ArrayList<String> allAccounts = queryForAccounts();
+        allAccounts.sort(String.CASE_INSENSITIVE_ORDER);
+
+        if (this.filterContext == null) {
+            for (String acc : allAccounts) {
+                this.lookupItems.add(LookupItem.item(acc));
+            }
+            return;
+        }
+
+        java.util.Map<String, Integer> counts = FilterClass.queryItemCountsForFilter(this.filterContext, FILTER_ACCOUNTS);
+        List<LookupItem> matchingItems = new ArrayList<>();
+        List<LookupItem> otherItems = new ArrayList<>();
+
+        for (String acc : allAccounts) {
+            Integer count = counts.get(acc);
+            if (count != null && count > 0) {
+                matchingItems.add(LookupItem.item(acc, acc, count));
+            } else {
+                otherItems.add(LookupItem.item(acc));
+            }
+        }
+
+        if (!matchingItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_MATCHING_ITEMS)));
+            this.lookupItems.addAll(matchingItems);
+        } else {
+            this.lookupItems.add(LookupItem.info(getString(R.string.LOOKUP_NO_MATCHING_ITEMS)));
+        }
+
+        if (!otherItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_OTHER_ITEMS)));
+            this.lookupItems.addAll(otherItems);
+        }
+    }
+
+    private void populateGroupedOrFlatCategories() {
+        ArrayList<String> allCategories = CategoryClass.allCategoryNamesInDatabase();
+        allCategories.sort(String.CASE_INSENSITIVE_ORDER);
+
+        if (this.filterContext == null) {
+            for (String cat : allCategories) {
+                this.lookupItems.add(LookupItem.item(cat));
+            }
+            return;
+        }
+
+        java.util.Map<String, Integer> counts = FilterClass.queryItemCountsForFilter(this.filterContext, FILTER_CATEGORIES);
+
+        // Update Unfiled count if present
+        String unfiledLabel = SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED);
+        Integer unfiledCount = counts.get(unfiledLabel);
+        if (unfiledCount != null && unfiledCount > 0) {
+            for (LookupItem item : this.lookupItems) {
+                if (item.getKey().equals(unfiledLabel)) {
+                    item.setCount(unfiledCount);
+                    break;
+                }
+            }
+        }
+
+        List<LookupItem> matchingItems = new ArrayList<>();
+        List<LookupItem> otherItems = new ArrayList<>();
+
+        for (String cat : allCategories) {
+            Integer count = counts.get(cat);
+            if (count != null && count > 0) {
+                matchingItems.add(LookupItem.item(cat, cat, count));
+            } else {
+                otherItems.add(LookupItem.item(cat));
+            }
+        }
+
+        if (!matchingItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_MATCHING_ITEMS)));
+            this.lookupItems.addAll(matchingItems);
+        } else {
+            this.lookupItems.add(LookupItem.info(getString(R.string.LOOKUP_NO_MATCHING_ITEMS)));
+        }
+
+        if (!otherItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_OTHER_ITEMS)));
+            this.lookupItems.addAll(otherItems);
+        }
+    }
+
+    private void populateGroupedOrFlatPayees() {
+        ArrayList<String> allPayees = PayeeClass.allPayeesInDatabase();
+        allPayees.sort(String.CASE_INSENSITIVE_ORDER);
+
+        if (this.filterContext == null) {
+            for (String payee : allPayees) {
+                this.lookupItems.add(LookupItem.item(payee));
+            }
+            return;
+        }
+
+        java.util.Map<String, Integer> counts = FilterClass.queryItemCountsForFilter(this.filterContext, FILTER_PAYEES);
+        List<LookupItem> matchingItems = new ArrayList<>();
+        List<LookupItem> otherItems = new ArrayList<>();
+
+        for (String payee : allPayees) {
+            Integer count = counts.get(payee);
+            if (count != null && count > 0) {
+                matchingItems.add(LookupItem.item(payee, payee, count));
+            } else {
+                otherItems.add(LookupItem.item(payee));
+            }
+        }
+
+        if (!matchingItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_MATCHING_ITEMS)));
+            this.lookupItems.addAll(matchingItems);
+        } else {
+            this.lookupItems.add(LookupItem.info(getString(R.string.LOOKUP_NO_MATCHING_ITEMS)));
+        }
+
+        if (!otherItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_OTHER_ITEMS)));
+            this.lookupItems.addAll(otherItems);
+        }
+    }
+
+    private void populateGroupedOrFlatClasses() {
+        ArrayList<String> allClasses = ClassNameClass.allClassNamesInDatabase();
+        allClasses.sort(String.CASE_INSENSITIVE_ORDER);
+
+        if (this.filterContext == null) {
+            for (String cls : allClasses) {
+                this.lookupItems.add(LookupItem.item(cls));
+            }
+            return;
+        }
+
+        java.util.Map<String, Integer> counts = FilterClass.queryItemCountsForFilter(this.filterContext, FILTER_CLASSES);
+
+        // Update Unfiled count if present
+        String unfiledLabel = SMMoney.getAppContext().getString(R.string.FILTERS_UNFILED);
+        Integer unfiledCount = counts.get(unfiledLabel);
+        if (unfiledCount != null && unfiledCount > 0) {
+            for (LookupItem item : this.lookupItems) {
+                if (item.getKey().equals(unfiledLabel)) {
+                    item.setCount(unfiledCount);
+                    break;
+                }
+            }
+        }
+
+        List<LookupItem> matchingItems = new ArrayList<>();
+        List<LookupItem> otherItems = new ArrayList<>();
+
+        for (String cls : allClasses) {
+            Integer count = counts.get(cls);
+            if (count != null && count > 0) {
+                matchingItems.add(LookupItem.item(cls, cls, count));
+            } else {
+                otherItems.add(LookupItem.item(cls));
+            }
+        }
+
+        if (!matchingItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_MATCHING_ITEMS)));
+            this.lookupItems.addAll(matchingItems);
+        } else {
+            this.lookupItems.add(LookupItem.info(getString(R.string.LOOKUP_NO_MATCHING_ITEMS)));
+        }
+
+        if (!otherItems.isEmpty()) {
+            this.lookupItems.add(LookupItem.header(getString(R.string.LOOKUP_OTHER_ITEMS)));
+            this.lookupItems.addAll(otherItems);
         }
     }
 
@@ -374,22 +641,32 @@ public class LookupsListActivity extends PocketMoneyActivity {
         String currentSelection = getIntent().getStringExtra("currentSelection");
         if (currentSelection == null || currentSelection.isEmpty() || currentSelection.equals(SMMoney.getAppContext().getString(R.string.FILTER_DATES_ALL))) {
             // Default check "All" items if nothing selected
-            for (int i = 0; i < this.theStrings.size(); i++) {
-                if (isAllItem(this.theStrings.get(i))) {
-                    this.adapter.setItemChecked(i, true);
+            for (LookupItem item : this.lookupItems) {
+                if (isAllItem(item)) {
+                    this.adapter.setItemChecked(item.getKey(), true);
                     break;
                 }
             }
             return;
         }
         String[] selected = currentSelection.split(";");
-        for (int i = 0; i < this.theStrings.size(); i++) {
-            String item = this.theStrings.get(i);
-            for (String s : selected) {
-                if (item.equals(s)) {
-                    this.adapter.setItemChecked(i, true);
-                    break;
+        for (String s : selected) {
+            String trimmed = s.trim();
+            if (!trimmed.isEmpty()) {
+                // Support legacy saved filters that had "Current Account" instead of "Currently Active Account"
+                if (this.currentType == FILTER_ACCOUNTS && trimmed.equals("Current Account")) {
+                    boolean foundExactRealAccount = false;
+                    for (LookupItem item : this.lookupItems) {
+                        if (!isAllItem(item) && item.getKey().equals("Current Account")) {
+                            foundExactRealAccount = true;
+                            break;
+                        }
+                    }
+                    if (!foundExactRealAccount) {
+                        trimmed = SMMoney.getAppContext().getString(R.string.FILTERS_CURRENT_ACCOUNT);
+                    }
                 }
+                this.adapter.setItemChecked(trimmed, true);
             }
         }
     }
@@ -401,18 +678,18 @@ public class LookupsListActivity extends PocketMoneyActivity {
     private ArrayList<String> queryForAccounts() {
         ArrayList<String> names = new ArrayList<>();
         for (AccountClass accountClass : AccountDB.queryOnViewType(0)) {
-            names.add((accountClass).getAccount());
+            names.add(accountClass.getAccount());
         }
         return names;
     }
 
-    private void onListItemClick(int position) {
+    private void onListItemClick(String selectedText) {
         if (canEdit() && (getIntent().getIntExtra("ONLY SAVED", 0) == 1)) {
             Snackbar.make(this.recyclerView, "Swipe right to rename, left to delete", Snackbar.LENGTH_SHORT).show();
             return;
         }
         Intent i = new Intent();
-        i.putExtra("selection", this.theStrings.get(position));
+        i.putExtra("selection", selectedText);
         setResult(this.currentType, i); // Return currentType to support FilterEditActivity
         finish();
     }
@@ -493,8 +770,7 @@ public class LookupsListActivity extends PocketMoneyActivity {
         return true;
     }
 
-    private void renameItem(int position) {
-        final String originalString = this.theStrings.get(position);
+    private void renameItem(String originalString) {
         final int theItem = this.currentType;
         
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_rename_lookup, null);
@@ -565,15 +841,12 @@ public class LookupsListActivity extends PocketMoneyActivity {
         dialog.setOnShowListener(d -> {
             input.requestFocus();
             input.selectAll();
-            // Force keyboard via IMM as a secondary measure
-            input.requestFocus();
         });
         
         dialog.show();
     }
 
-    private void deleteItem(int position) {
-        String value = this.theStrings.get(position);
+    private void deleteItem(String value) {
         if (this.currentType == CATEGORY_LOOKUP) {
             CategoryClass category = new CategoryClass(CategoryClass.idForCategory(value));
             if (category.hasBudget()) {
@@ -616,24 +889,27 @@ public class LookupsListActivity extends PocketMoneyActivity {
     }
 
     private void returnDoneResult() {
-        List<String> selectedValues = new ArrayList<>();
-        Set<Integer> checked = this.adapter.getCheckedPositions();
+        List<String> selectedList = new ArrayList<>();
+        Set<String> selectedKeys = this.adapter.getSelectedKeys();
         boolean hasSpecificSelection = false;
         String allItemValue = "";
 
-        for (int i = 0; i < this.theStrings.size(); i++) {
-            if (checked.contains(i)) {
-                String val = this.theStrings.get(i);
-                if (isAllItem(val)) {
-                    allItemValue = val;
+        for (LookupItem item : this.lookupItems) {
+            if (item.isHeader()) continue;
+            String key = item.getKey();
+            if (selectedKeys.contains(key)) {
+                if (isAllItem(item)) {
+                    allItemValue = key;
                 } else {
-                    selectedValues.add(val);
+                    if (!selectedList.contains(key)) {
+                        selectedList.add(key);
+                    }
                     hasSpecificSelection = true;
                 }
             }
         }
         
-        String result = hasSpecificSelection ? String.join(";", selectedValues) : allItemValue;
+        String result = hasSpecificSelection ? String.join(";", selectedList) : allItemValue;
         
         Intent i = new Intent();
         i.putExtra("selection", result);
