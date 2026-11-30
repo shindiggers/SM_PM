@@ -17,12 +17,20 @@ import java.util.TimeZone;
 public class CalExt {
     private static SimpleDateFormat dfdISO861 = null;
     private static String[] months = null;
+    private static String[] shortMonths = null;
 
     private static String[] getMonths() {
         if (months == null) {
             months = new DateFormatSymbols().getMonths();
         }
         return months;
+    }
+
+    private static String[] getShortMonths() {
+        if (shortMonths == null) {
+            shortMonths = new DateFormatSymbols().getShortMonths();
+        }
+        return shortMonths;
     }
 
     /**
@@ -277,8 +285,17 @@ public class CalExt {
         return getMonths()[cal.get(Calendar.MONTH)];
     }
 
+    public static String descriptionWithShortMonth(GregorianCalendar cal) {
+        return getShortMonths()[cal.get(Calendar.MONTH)];
+    }
+
     public static String descriptionWithYear(GregorianCalendar cal) {
         return String.valueOf(cal.get(Calendar.YEAR));
+    }
+
+    public static String descriptionWithShortYear(GregorianCalendar cal) {
+        int year = cal.get(Calendar.YEAR) % 100;
+        return String.format(java.util.Locale.getDefault(), "%02d", year);
     }
 
     public static String descriptionWithShortDate(GregorianCalendar cal) {

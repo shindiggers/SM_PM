@@ -116,6 +116,8 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
     private FilterClass _filter;
     private FilterClass initialFilter;
     private boolean isDirectFilterLaunch = false;
+    private boolean isBudgetDrillDown = false;
+    private boolean isReportDrillDown = false;
     private TransactionRecyclerViewAdapter adapter;
     private final OnDateSetListener mDateSetListener = (view, year, monthOfYear, dayOfMonth) -> {
         GregorianCalendar targetDate = new GregorianCalendar(year, monthOfYear, dayOfMonth);
@@ -233,13 +235,19 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
             this.initialFilter = this._filter.copy();
         }
         this.isDirectFilterLaunch = getIntent().hasExtra("FROM_SAVED_FILTERS") || getIntent().hasExtra("ONLY SAVED");
+        this.isBudgetDrillDown = getIntent().getBooleanExtra("FROM_BUDGETS", false);
+        this.isReportDrillDown = getIntent().getBooleanExtra("FROM_REPORTS", false);
 
         updateTitle();
         updateFilterBanner();
         if (getSupportActionBar() != null) {
-            String subtitle = getIntent().getStringExtra("subtitle");
-            if (subtitle != null) {
-                getSupportActionBar().setSubtitle(subtitle);
+            if (!this.isBudgetDrillDown && !this.isReportDrillDown) {
+                String subtitle = getIntent().getStringExtra("subtitle");
+                if (subtitle != null) {
+                    getSupportActionBar().setSubtitle(subtitle);
+                }
+            } else {
+                getSupportActionBar().setSubtitle(null);
             }
             getSupportActionBar().setBackgroundDrawable(new ColorDrawable(PocketMoneyThemes.actionBarColor()));
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
@@ -248,8 +256,9 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                // If launched directly from Saved Filters (or Home screen shortcut), Back always exits back to where the user came from
-                if (isDirectFilterLaunch) {
+                // If launched directly from Saved Filters (or Home screen shortcut), Budgets, or Reports,
+                // Back always exits back to where the user came from
+                if (isDirectFilterLaunch || isBudgetDrillDown || isReportDrillDown) {
                     finish();
                     return;
                 }
@@ -279,7 +288,7 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
     }
 
     private void resetFilter() {
-        if (this.isDirectFilterLaunch) {
+        if (this.isDirectFilterLaunch || this.isBudgetDrillDown || this.isReportDrillDown) {
             finish();
             return;
         }
@@ -299,6 +308,28 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
 
     private void updateTitle() {
         if (getSupportActionBar() == null) return;
+        if (this.isBudgetDrillDown) {
+            String budgetTitle = getIntent().getStringExtra("BUDGET_TITLE");
+            if (budgetTitle != null && !budgetTitle.isEmpty()) {
+                getSupportActionBar().setTitle(budgetTitle);
+            } else {
+                getSupportActionBar().setTitle(R.string.BUDGET_SUMMARY_ACTUAL_EXPENSES);
+            }
+            getSupportActionBar().setSubtitle(null);
+            return;
+        }
+
+        if (this.isReportDrillDown) {
+            String reportTitle = getIntent().getStringExtra("REPORT_TITLE");
+            if (reportTitle != null && !reportTitle.isEmpty()) {
+                getSupportActionBar().setTitle(reportTitle);
+            } else {
+                getSupportActionBar().setTitle(R.string.GENERAL_REPORTS);
+            }
+            getSupportActionBar().setSubtitle(null);
+            return;
+        }
+
         if (this._filter == null) {
             getSupportActionBar().setTitle("");
             return;
@@ -321,6 +352,51 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
     private void updateFilterBanner() {
         View banner = findViewById(R.id.filter_banner);
         if (banner == null) return;
+
+        if (this.isBudgetDrillDown || this.isReportDrillDown) {
+            banner.setVisibility(View.VISIBLE);
+            banner.setBackgroundColor(PocketMoneyThemes.cardBackgroundColor());
+
+            ImageView icon = banner.findViewById(R.id.filter_banner_icon);
+            TextView title = banner.findViewById(R.id.filter_banner_title);
+            TextView subtitle = banner.findViewById(R.id.filter_banner_subtitle);
+            ImageView clearBtn = banner.findViewById(R.id.filter_banner_clear);
+
+            int tintColor = PocketMoneyThemes.currentTintColor();
+            icon.setColorFilter(tintColor, android.graphics.PorterDuff.Mode.SRC_IN);
+
+            title.setTextColor(PocketMoneyThemes.primaryCellTextColor());
+            subtitle.setTextColor(PocketMoneyThemes.cardTextSecondaryColor());
+
+            String displayName;
+            if (this.isReportDrillDown) {
+                displayName = getIntent().getStringExtra("REPORT_ITEM_NAME");
+                if (displayName == null || displayName.isEmpty()) {
+                    displayName = (this._filter != null && this._filter.getFilterName() != null) ? this._filter.getFilterName() : "";
+                }
+            } else {
+                displayName = (this._filter != null && this._filter.getFilterName() != null && !this._filter.getFilterName().isEmpty())
+                        ? this._filter.getFilterName()
+                        : (this._filter != null ? this._filter.getCategory() : "");
+            }
+            if (displayName != null && displayName.endsWith("%")) {
+                displayName = displayName.substring(0, displayName.length() - 1);
+            }
+            title.setText(displayName);
+
+            String period = this.isReportDrillDown ? getIntent().getStringExtra("REPORT_PERIOD") : getIntent().getStringExtra("BUDGET_PERIOD");
+            if (period == null || period.isEmpty()) {
+                period = getIntent().getStringExtra("subtitle");
+            }
+            subtitle.setText(Objects.requireNonNullElse(period, ""));
+
+            // In budget and report drill-down modes, banner is informational only
+            clearBtn.setVisibility(View.GONE);
+            banner.setOnClickListener(null);
+            banner.setClickable(false);
+            banner.setFocusable(false);
+            return;
+        }
 
         if (isFilterActive()) {
             banner.setVisibility(View.VISIBLE);
@@ -355,6 +431,7 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
             });
 
             // Tapping the clear (X) icon clears the filter
+            clearBtn.setVisibility(View.VISIBLE);
             clearBtn.setOnClickListener(v -> resetFilter());
         } else {
             banner.setVisibility(View.GONE);
@@ -641,10 +718,21 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
         }
         trans.setCleared(z);
         if (this._filter.getCategory() != null) {
-            trans.setCategory(this._filter.getCategory());
+            String cat = this._filter.getCategory();
+            if (cat.endsWith("%")) {
+                cat = cat.substring(0, cat.length() - 1);
+            }
+            trans.setCategory(cat);
         }
         if (this._filter.getPayee() != null) {
             trans.setPayee(this._filter.getPayee());
+        }
+        if (this._filter.getClassName() != null) {
+            String cls = this._filter.getClassName();
+            if (cls.endsWith("%")) {
+                cls = cls.substring(0, cls.length() - 1);
+            }
+            trans.setClassName(cls);
         }
         AccountClass a1 = AccountDB.recordFor(this._filter.getAccount());
         if (a1 != null) {
@@ -849,7 +937,7 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
     public boolean onCreateOptionsMenu(Menu menu) {
         MenuItem item = menu.add(0, MENU_NEW, 0, context.getString(R.string.TRANSACTION_NEW));
         item.setIcon(R.drawable.ic_add_circle_outline_white_24dp_svg);
-        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM/*1*/);
+        item.setShowAsAction(this.isReportDrillDown ? MenuItem.SHOW_AS_ACTION_NEVER : MenuItem.SHOW_AS_ACTION_IF_ROOM);
         
         menu.add(0, MENU_SORT, 0, context.getString(R.string.TRANSACTIONS_OPTIONS_SORTON)).setIcon(R.drawable.ic_sort).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         
@@ -861,20 +949,24 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
         toolsMenu.add(0, MENU_TOOLS_MARKASCLEAR, 0, context.getString(R.string.TOOLS_MARKCLEARED));
         toolsMenu.add(0, MENU_TOOLS_ROLLUP, 0, context.getString(R.string.TOOLS_ROLLUP));
 
-        if (isFilterActive()) {
+        if (isFilterActive() && !this.isBudgetDrillDown && !this.isReportDrillDown) {
             MenuItem resetItem = menu.add(0, MENU_RESET_FILTER, 0, R.string.action_reset_filter);
             resetItem.setIcon(R.drawable.ic_restart_alt_white_24dp);
             resetItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         }
 
-        menu.add(0, MENU_FILTER, 0, context.getString(R.string.FILTERS_QUICK_FILTER)).setIcon(R.drawable.ic_add_circle_outline_white_24dp_svg);
-        menu.add(0, MENU_SAVED_FILTERS, 0, context.getString(R.string.FILTERS_SAVED)).setIcon(R.drawable.ic_bookmarks_white_24dp);
+        if (!this.isBudgetDrillDown && !this.isReportDrillDown) {
+            menu.add(0, MENU_FILTER, 0, context.getString(R.string.FILTERS_QUICK_FILTER)).setIcon(R.drawable.ic_add_circle_outline_white_24dp_svg);
+            menu.add(0, MENU_SAVED_FILTERS, 0, context.getString(R.string.FILTERS_SAVED)).setIcon(R.drawable.ic_bookmarks_white_24dp);
+        }
 
-        SubMenu reportsMenu = menu.addSubMenu(context.getString(R.string.GENERAL_REPORTS));
-        reportsMenu.add(0, MENU_REPORTS_ACCOUNT, 0, context.getString(R.string.TOOLS_ACCOUNTREPORT));
-        reportsMenu.add(0, MENU_REPORTS_CATEGORY, 0, context.getString(R.string.TOOLS_CATEGORYREPORT));
-        reportsMenu.add(0, MENU_REPORTS_CLASS, 0, context.getString(R.string.TOOLS_CLASSREPORT));
-        reportsMenu.add(0, MENU_REPORTS_PAYEE, 0, context.getString(R.string.TOOLS_PAYEEREPORT));
+        if (!this.isReportDrillDown) {
+            SubMenu reportsMenu = menu.addSubMenu(context.getString(R.string.GENERAL_REPORTS));
+            reportsMenu.add(0, MENU_REPORTS_ACCOUNT, 0, context.getString(R.string.TOOLS_ACCOUNTREPORT));
+            reportsMenu.add(0, MENU_REPORTS_CATEGORY, 0, context.getString(R.string.TOOLS_CATEGORYREPORT));
+            reportsMenu.add(0, MENU_REPORTS_CLASS, 0, context.getString(R.string.TOOLS_CLASSREPORT));
+            reportsMenu.add(0, MENU_REPORTS_PAYEE, 0, context.getString(R.string.TOOLS_PAYEEREPORT));
+        }
         return true;
     }
 

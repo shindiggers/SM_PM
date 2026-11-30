@@ -113,9 +113,15 @@ class ReportsRowAdapter extends BaseAdapter {
     private OnClickListener getBtnClickListener() {
         return view -> {
             ReportsRowHolder holder = (ReportsRowHolder) view.getTag();
-            Intent i = new Intent(ReportsRowAdapter.this.mContext, TransactionsActivity.class);
-            i.putExtra("Filter", ((ReportsActivity) ReportsRowAdapter.this.mContext).getFilterForReport(holder.report));
-            ReportsRowAdapter.this.mContext.startActivity(i);
+            ReportsActivity activity = (ReportsActivity) ReportsRowAdapter.this.mContext;
+            Intent i = new Intent(activity, TransactionsActivity.class);
+            i.putExtra("FROM_REPORTS", true);
+            String reportTitle = activity.getString(R.string.REPORT_ITEMS_TITLE, activity.getReportTitle());
+            i.putExtra("REPORT_TITLE", reportTitle);
+            i.putExtra("REPORT_ITEM_NAME", holder.report.expense);
+            i.putExtra("REPORT_PERIOD", activity.getReportPeriod());
+            i.putExtra("Filter", activity.getFilterForReport(holder.report));
+            activity.startActivity(i);
         };
     }
 }

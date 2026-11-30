@@ -321,6 +321,7 @@
     <string name="REPORT_AMOUNT_FORMAT">%1$s &#183; %2$s%% &#183; %3$d</string>
     <string name="REPORTDISPLAY_ITEM">Item</string>
     <string name="REPORTDISPLAY_COUNT">Count</string>
+    <string name="REPORT_ITEMS_TITLE">%1$s Items</string>
 
     <!-- =================================================================== -->
     <!--  CHARTS                                                             -->

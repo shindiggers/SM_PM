@@ -138,7 +138,7 @@ public abstract class ReportDataSource implements Serializable {
                     CalExt.descriptionWithMonth(startOfPeriod()) + " " + CalExt.descriptionWithYear(endOfPeriod());
             case Enums.kReportPeriodTwoMonths, Enums.kReportPeriodThreeMonths,
                  Enums.kReportPeriodSixMonths /*1, 2, 3*/ ->
-                    CalExt.descriptionWithMonth(startOfPeriod()) + " " + CalExt.descriptionWithYear(startOfPeriod()) + " - " + CalExt.descriptionWithMonth(endOfPeriod()) + " " + CalExt.descriptionWithYear(endOfPeriod());
+                    CalExt.descriptionWithShortMonth(startOfPeriod()) + " " + CalExt.descriptionWithShortYear(startOfPeriod()) + " – " + CalExt.descriptionWithShortMonth(endOfPeriod()) + " " + CalExt.descriptionWithShortYear(endOfPeriod());
             case Enums.kReportPeriodOneYear /*4*/ ->
                     CalExt.descriptionWithYear(this.currentDate);
             default -> SMMoney.getAppContext().getString(R.string.PREFERENCES_SHOW_ALL);

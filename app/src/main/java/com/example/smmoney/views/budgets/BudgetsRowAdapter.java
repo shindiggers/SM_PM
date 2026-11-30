@@ -208,7 +208,10 @@ public class BudgetsRowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             aFilter.setDateTo(BudgetsRowAdapter.this.endOfPeriod());
             aFilter.setFilterName(holder.category.getCategory());
             aFilter.setCustomFilter(true);
-            i.putExtra("subtitle", BudgetsRowAdapter.this.rangeOfPeriodAsString());
+            i.putExtra("FROM_BUDGETS", true);
+            boolean isIncome = holder.category.getType() == Enums.kCategoryIncome;
+            i.putExtra("BUDGET_TITLE", context.getString(isIncome ? R.string.BUDGET_SUMMARY_ACTUAL_INCOME : R.string.BUDGET_SUMMARY_ACTUAL_EXPENSES));
+            i.putExtra("BUDGET_PERIOD", BudgetsRowAdapter.this.getFormattedPeriodRange());
             i.putExtra("Filter", aFilter);
             BudgetsRowAdapter.this.context.startActivity(i);
         };
@@ -530,9 +533,5 @@ public class BudgetsRowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             case 3 -> "rd";
             default -> "th";
         };
-    }
-
-    CharSequence rangeOfPeriodAsString() {
-        return getFormattedPeriodRange() + "\n" + getFormattedAnchorSummary();
     }
 }

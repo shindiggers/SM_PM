@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/therow"
     android:layout_width="match_parent"
@@ -38,12 +39,24 @@
                     android:contentDescription="@string/content_description_earlier_period"
                     android:src="@drawable/ic_left_arrow" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/periodbutton"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="220dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="42dp"
                     android:layout_gravity="center"
-                    tools:text="mmmm yyyy" />
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    app:cornerRadius="8dp"
+                    app:icon="@drawable/ic_expand_more"
+                    app:iconGravity="textEnd"
+                    app:iconSize="18dp"
+                    app:iconPadding="6dp"
+                    tools:text="Nov 2026" />
 
                 <ImageView
                     android:id="@+id/rightarrow"
@@ -85,7 +98,6 @@
                     android:src="@drawable/ic_charts"
                     android:alpha="0.5"
                     app:tint="?android:attr/textColorSecondary"
-                    xmlns:app="http://schemas.android.com/apk/res-auto"
                     android:contentDescription="@string/no_data_for_this_period"/>
             </LinearLayout>
 

@@ -12,15 +12,17 @@ import android.os.PowerManager.WakeLock;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.content.res.ColorStateList;
 import android.view.View;
 import android.view.View.OnClickListener;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.google.android.material.button.MaterialButton;
 
 import com.example.smmoney.R;
 import com.example.smmoney.SMMoney;
@@ -58,7 +60,7 @@ public class ReportsActivity extends PocketMoneyActivity implements ReportDialog
 
     private ReportDataSource datasource;
     private View nextPeriodView;
-    private Button periodButton;
+    private MaterialButton periodButton;
     private View previousPeriodView;
     private PocketMoneyProgressDialog progressDialog = null;
     private final Handler mHandler = new Handler(Looper.getMainLooper()) {
@@ -131,12 +133,19 @@ public class ReportsActivity extends PocketMoneyActivity implements ReportDialog
         this.theList.setItemsCanFocus(true);
         this.theList.setBackgroundColor(PocketMoneyThemes.groupTableViewBackgroundColor());
         this.periodButton = findViewById(R.id.periodbutton);
+        this.periodButton.setTextColor(PocketMoneyThemes.currentTintColor());
+        this.periodButton.setStrokeColor(ColorStateList.valueOf(PocketMoneyThemes.currentTintColor()));
+        this.periodButton.setStrokeWidth(2);
+        this.periodButton.setIconTint(ColorStateList.valueOf(PocketMoneyThemes.currentTintColor()));
         this.periodButton.setOnClickListener(v -> openDialog());
         this.previousPeriodView = findViewById(R.id.lefttarrow);
-        if(this.previousPeriodView instanceof ImageView) {
+        if (this.previousPeriodView instanceof ImageView) {
             ((ImageView) this.previousPeriodView).setColorFilter(PocketMoneyThemes.chkBoxColorChecked(), PorterDuff.Mode.SRC_IN);
         }
         this.nextPeriodView = findViewById(R.id.rightarrow);
+        if (this.nextPeriodView instanceof ImageView) {
+            ((ImageView) this.nextPeriodView).setColorFilter(PocketMoneyThemes.chkBoxColorChecked(), PorterDuff.Mode.SRC_IN);
+        }
         this.previousPeriodView.setOnClickListener(getClickListener());
         this.nextPeriodView.setOnClickListener(getClickListener());
         this.balanceLabelView = findViewById(R.id.balance_label);
@@ -161,6 +170,14 @@ public class ReportsActivity extends PocketMoneyActivity implements ReportDialog
 
     public FilterClass getFilterForReport(ReportItem report) {
         return this.datasource.newFilterBasedOnSelectedRow(report.expense);
+    }
+
+    public String getReportTitle() {
+        return this.datasource != null ? this.datasource.title() : "";
+    }
+
+    public String getReportPeriod() {
+        return this.datasource != null ? this.datasource.rangeOfPeriodAsString() : "";
     }
 
     private void selectChartView() {
