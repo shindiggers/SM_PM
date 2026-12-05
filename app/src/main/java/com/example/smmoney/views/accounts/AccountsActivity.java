@@ -788,6 +788,15 @@ public class AccountsActivity extends PocketMoneyActivity implements
         this.balanceBar = layout.findViewById(R.id.balancebar);
         this.balanceBar.nextButton.setOnClickListener(getBalanceBarClickListener());
         this.balanceBar.previousButton.setOnClickListener(getBalanceBarClickListener());
+        this.balanceBar.setPrimaryBalanceClickListener(v -> {
+            int currentType = Prefs.getBooleanPref(Prefs.BALANCEBARUNIFIED) ? Prefs.getIntPref(Prefs.BALANCETYPE) : Prefs.getIntPref(Prefs.BALANCEBARREGISTER);
+            if (currentType == Enums.kBalanceTypeFuture /*0*/) {
+                com.example.smmoney.views.forecast.FutureBalanceDialogHelper.showBottomSheet(AccountsActivity.this, () -> {
+                    AccountsActivity.this.clearBalanceCache();
+                    AccountsActivity.this.reloadBalanceBar();
+                });
+            }
+        });
         RecyclerView recyclerView = layout.findViewById(R.id.the_list);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         this.adapter = new AccountRecyclerViewAdapter(this);

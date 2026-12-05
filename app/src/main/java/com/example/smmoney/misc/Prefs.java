@@ -138,6 +138,7 @@ public class Prefs {
     public static final String TRANSFERTYPE = "prefsdatatransferstransfermode";
     public static final String UPDATEEXCHANGERATES = "prefscurrencyupdatexrates"; // update f/x rates or no. Type: boolean
     public static final String VIEWACCOUNTS = "prefsaccountsviewoptionsshowaccounts";
+    public static final String PREFS_FUTURE_INCLUDE_REPEATING = "futureIncludeRepeating";
     private static SharedPreferences sharedPrefs = null;
 
     public static void importDB(Context c) {

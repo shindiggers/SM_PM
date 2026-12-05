@@ -188,41 +188,97 @@ public class RepeatingActivity extends PocketMoneyActivity {
         this.balanceBar = findViewById(R.id.balancebar);
         this.balanceBar.setSecondBalanceEnabled(true);
         this.balanceBar.nextButton.setOnClickListener(v -> {
-            int padding = (int) (20 * getResources().getDisplayMetrics().density);
-            final EditText textView = new EditText(RepeatingActivity.this);
-            textView.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-            textView.setText(String.valueOf(Prefs.getIntPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD)));
-            textView.setTextColor(PocketMoneyThemes.primaryEditTextColor());
+            CharSequence[] options = {
+                    "X days in advance",
+                    "Next primary income date",
+                    "Custom Date"
+            };
             
-            FrameLayout container = new FrameLayout(RepeatingActivity.this);
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.leftMargin = padding;
-            params.rightMargin = padding;
-            textView.setLayoutParams(params);
-            container.addView(textView);
-
             AlertDialog.Builder b = new AlertDialog.Builder(RepeatingActivity.this, PocketMoneyThemes.dialogTheme());
-            b.setView(container);
-            b.setTitle(R.string.REPEATING_UPCOMING_MESSAGE);
-            b.setPositiveButton(R.string.GENERAL_OK, (dialog, which) -> {
-                try {
-                    Prefs.setPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD, Integer.parseInt(textView.getText().toString()));
-                    RepeatingActivity.this.reloadData();
-                } catch (NumberFormatException e) {
-                    Log.e(com.example.smmoney.SMMoney.TAG, "NumberFormatException in RepeatingActivity upcoming period dialog", e);
+            b.setTitle("Forecast Date Strategy");
+            b.setItems(options, (dialog, which) -> {
+                if (which == 0) {
+                    // X days in advance
+                    int padding = (int) (20 * getResources().getDisplayMetrics().density);
+                    final EditText textView = new EditText(RepeatingActivity.this);
+                    textView.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                    textView.setText(String.valueOf(Prefs.getIntPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD)));
+                    textView.setTextColor(PocketMoneyThemes.primaryEditTextColor());
+
+                    FrameLayout container = new FrameLayout(RepeatingActivity.this);
+                    FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    params.leftMargin = padding;
+                    params.rightMargin = padding;
+                    textView.setLayoutParams(params);
+                    container.addView(textView);
+
+                    AlertDialog.Builder daysBuilder = new AlertDialog.Builder(RepeatingActivity.this, PocketMoneyThemes.dialogTheme());
+                    daysBuilder.setView(container);
+                    daysBuilder.setTitle(R.string.REPEATING_UPCOMING_MESSAGE);
+                    daysBuilder.setPositiveButton(R.string.GENERAL_OK, (dialogDays, whichDays) -> {
+                        try {
+                            Prefs.setPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD, Integer.parseInt(textView.getText().toString()));
+                            RepeatingActivity.this.reloadData();
+                        } catch (NumberFormatException e) {
+                            Log.e(com.example.smmoney.SMMoney.TAG, "NumberFormatException in RepeatingActivity upcoming period dialog", e);
+                        }
+                    });
+                    daysBuilder.setNegativeButton(R.string.GENERAL_CANCEL, null);
+                    AlertDialog daysDialog = daysBuilder.create();
+
+                    textView.requestFocus();
+                    textView.selectAll();
+                    if (daysDialog.getWindow() != null) {
+                        daysDialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                    }
+
+                    daysDialog.show();
+                } else if (which == 1) {
+                    // Next primary income date
+                    // Find next payday based on repeating transactions
+                    GregorianCalendar today = CalExt.beginningOfToday();
+                    ArrayList<RepeatingTransactionClass> repeatingTransactions = TransactionDB.queryAllRepeatingTransactions();
+                    GregorianCalendar nextIncomeDate = null;
+                    
+                    for (RepeatingTransactionClass rt : repeatingTransactions) {
+                        if (rt.getTransaction().getAmount() > 0) { // Assume positive amount is income
+                            GregorianCalendar nextDate = rt.getNextTransactionDateAfter(today);
+                            if (nextDate != null) {
+                                if (nextIncomeDate == null || nextDate.before(nextIncomeDate)) {
+                                    nextIncomeDate = nextDate;
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (nextIncomeDate != null) {
+                        // Calculate days until next income
+                        int days = (int) ((nextIncomeDate.getTimeInMillis() - today.getTimeInMillis()) / (1000 * 60 * 60 * 24));
+                        Prefs.setPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD, days);
+                        RepeatingActivity.this.reloadData();
+                        Toast.makeText(RepeatingActivity.this, "Set to next income date: " + CalExt.descriptionWithMediumDate(nextIncomeDate), Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(RepeatingActivity.this, "No upcoming income found.", Toast.LENGTH_SHORT).show();
+                    }
+
+                } else if (which == 2) {
+                    // Custom Date
+                    GregorianCalendar today = CalExt.beginningOfToday();
+                    new DatePickerDialog(RepeatingActivity.this, PocketMoneyThemes.datePickerTheme(), (view, year, monthOfYear, dayOfMonth) -> {
+                        GregorianCalendar selectedDate = new GregorianCalendar(year, monthOfYear, dayOfMonth);
+                        if (selectedDate.after(today)) {
+                            int days = (int) ((selectedDate.getTimeInMillis() - today.getTimeInMillis()) / (1000 * 60 * 60 * 24));
+                            Prefs.setPref(Prefs.PREFS_REPEATING_UPCOMING_PERIOD, days);
+                            RepeatingActivity.this.reloadData();
+                        } else {
+                            Toast.makeText(RepeatingActivity.this, "Please select a future date.", Toast.LENGTH_SHORT).show();
+                        }
+                    }, today.get(Calendar.YEAR), today.get(Calendar.MONTH), today.get(Calendar.DAY_OF_MONTH)).show();
                 }
             });
-            b.setNegativeButton(R.string.GENERAL_CANCEL, null);
-            AlertDialog dialog = b.create();
-            
-            textView.requestFocus();
-            textView.selectAll();
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-            }
-            
-            dialog.show();
+            b.show();
         });
+        
     }
 
     private void reloadBalanceBar() {

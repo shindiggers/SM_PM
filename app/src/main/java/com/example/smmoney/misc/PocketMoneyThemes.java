@@ -646,4 +646,30 @@ public class PocketMoneyThemes {
             default -> getColor(R.color.white_theme_chip_text);
         };
     }
+
+    public static int ghostPrimaryRowColor() {
+        return switch (getTheme()) {
+            case kThemeBlack -> getColor(R.color.black_theme_ghost_primary_row_color);
+            case kThemeBlue -> getColor(R.color.blue_theme_ghost_primary_row_color);
+            case kThemeGreen -> getColor(R.color.green_theme_ghost_primary_row_color);
+            case kThemePurple -> getColor(R.color.purple_theme_ghost_primary_row_color);
+            case kThemeCoffee -> getColor(R.color.coffee_theme_ghost_primary_row_color);
+            case kThemeRuby -> getColor(R.color.ruby_theme_ghost_primary_row_color);
+            case kThemeGray -> getColor(R.color.gray_theme_ghost_primary_row_color);
+            default -> getColor(R.color.white_theme_ghost_primary_row_color);
+        };
+    }
+
+    public static int ghostAlternatingRowColor() {
+        return switch (getTheme()) {
+            case kThemeBlack -> getColor(R.color.black_theme_ghost_alternating_row_color);
+            case kThemeBlue -> getColor(R.color.blue_theme_ghost_alternating_row_color);
+            case kThemeGreen -> getColor(R.color.green_theme_ghost_alternating_row_color);
+            case kThemePurple -> getColor(R.color.purple_theme_ghost_alternating_row_color);
+            case kThemeCoffee -> getColor(R.color.coffee_theme_ghost_alternating_row_color);
+            case kThemeRuby -> getColor(R.color.ruby_theme_ghost_alternating_row_color);
+            case kThemeGray -> getColor(R.color.gray_theme_ghost_alternating_row_color);
+            default -> getColor(R.color.white_theme_ghost_alternating_row_color);
+        };
+    }
 }

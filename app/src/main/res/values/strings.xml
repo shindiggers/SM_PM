@@ -204,6 +204,38 @@
     <string name="REPEATING_TOAST_PROCESSED_TO_DATE">Process to date completed</string>
     <string name="notification_bell_description">Reminder enabled</string>
 
+    <!-- Forecast & Future Balance Dialog & Registers -->
+    <string name="FUTURE_SHEET_TITLE">Future &amp; Forecast Options</string>
+    <string name="FUTURE_SECTION_FORECAST">FORECAST (INCLUDES SCHEDULED REPEATS)</string>
+    <string name="FUTURE_FORECAST_NEXT_INCOME_TITLE">Next Primary Income / Payday</string>
+    <string name="FUTURE_FORECAST_NEXT_INCOME_SUBTITLE_PREFIX">Next income on %s</string>
+    <string name="FUTURE_FORECAST_NEXT_INCOME_NONE">No upcoming payday within 40 days</string>
+    <string name="FUTURE_FORECAST_END_OF_MONTH_TITLE">End of Current Month</string>
+    <string name="FUTURE_FORECAST_END_OF_MONTH_SUBTITLE_PREFIX">Run forecast to %s</string>
+    <string name="FUTURE_FORECAST_CUSTOM_DATE_TITLE">Custom Forecast Date…</string>
+    <string name="FUTURE_FORECAST_CUSTOM_DATE_SUBTITLE">Pick a specific target date</string>
+    <string name="FUTURE_ACTIVE_CUTOFF_PREFIX">Currently active: %s</string>
+    <string name="FUTURE_SECTION_LEDGER">LEDGER ONLY (POSTED TRANSACTIONS)</string>
+    <string name="FUTURE_LEDGER_ALL_TITLE">All Future Posted (No Cutoff)</string>
+    <string name="FUTURE_LEDGER_ALL_SUBTITLE">Include all posted future transactions, ignore scheduled repeats</string>
+    <string name="FUTURE_LEDGER_CUTOFF_TITLE">Cutoff Posted at Date…</string>
+    <string name="FUTURE_LEDGER_CUTOFF_SUBTITLE">Cutoff ledger balance at a specific date (legacy)</string>
+
+    <string name="SCHEDULED_TRANSACTION_TITLE">Scheduled Transaction</string>
+    <string name="SCHEDULED_POST_NOW">Post Now</string>
+    <string name="SCHEDULED_SKIP_OCCURRENCE">Skip this Occurrence</string>
+    <string name="SCHEDULED_SKIP_CONFIRM_TITLE">Skip Occurrence</string>
+    <string name="SCHEDULED_SKIP_CONFIRM_MESSAGE">This will permanently skip this scheduled occurrence on %s without posting it to the register. It will not delete existing transactions. Continue?</string>
+    <string name="SCHEDULED_DELETE_CONFIRM_MESSAGE">Do you want to delete the entire repeating series (excluding transactions already posted), or skip this occurrence on %s?</string>
+    <string name="SCHEDULED_DELETE_SERIES">Delete Series</string>
+    <string name="SCHEDULED_MUST_POST_EARLIER">Please post or skip the earlier scheduled transaction on %s first.</string>
+    <plurals name="SCHEDULED_COUNT_PROJECTED">
+        <item quantity="one">%d scheduled transaction projected</item>
+        <item quantity="other">%d scheduled transactions projected</item>
+    </plurals>
+    <string name="SCHEDULED_LABEL">Scheduled</string>
+    <string name="SCHEDULED_ACTION_ICON_DESC">Post scheduled transaction</string>
+
     <!-- =================================================================== -->
     <!--  SPLITS                                                             -->
     <!-- =================================================================== -->
@@ -563,6 +595,9 @@
     <string name="SHOW_BALANCES_AVAILABLECREDIT">Available Credit</string>
     <string name="SHOW_BALANCES_AVAILABLEFUNDS">Available Funds</string>
     <string name="SHOW_BALANCES_2NDLINE">Second Balance Line</string>
+    <string name="SHOW_BALANCES_FUTURE_ALL_POSTED">Future Balance (All Posted)</string>
+    <string name="SHOW_BALANCES_FORECAST_TO">Forecast to %s</string>
+    <string name="SHOW_BALANCES_FUTURE_TO_POSTED">Future to %s (Posted)</string>
 
     <!-- =================================================================== -->
     <!--  PASSWORD PROTECTION                                                -->

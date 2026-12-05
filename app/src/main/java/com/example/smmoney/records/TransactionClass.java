@@ -62,6 +62,9 @@ public class TransactionClass extends PocketMoneyRecordClass implements Serializ
     private boolean hydratedSplits;
     private String imageLocation;
     public boolean isRepeatingTransaction;
+    public boolean isProjectedTransaction = false;
+    public boolean canPostNow = false;
+    public int repeatingScheduleID = 0;
     private String ofxID;
     private SplitsClass parserSplit;
     private String payee;
@@ -613,6 +616,9 @@ public class TransactionClass extends PocketMoneyRecordClass implements Serializ
         dup.timestamp = this.timestamp;
         dup.setType(this.type);
         dup.isRepeatingTransaction = this.isRepeatingTransaction;
+        dup.isProjectedTransaction = this.isProjectedTransaction;
+        dup.canPostNow = this.canPostNow;
+        dup.repeatingScheduleID = this.repeatingScheduleID;
         dup.setDate((GregorianCalendar) this.date.clone());
         dup.setCleared(this.cleared);
         dup.setAccount(this.account);

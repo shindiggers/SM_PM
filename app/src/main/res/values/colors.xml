@@ -243,4 +243,37 @@
     <color name="budget_beam_rich_purple">#8E24AA</color>
     <color name="budget_beam_royal_blue">#0091EA</color>
 
+    <!-- Ghost / Forecast Row Colors per theme (Subtle ~10% tint relative to standard rows) -->
+    <!-- Black Theme (Dark theme: subtly lightened by ~10% for soft visibility) -->
+    <color name="black_theme_ghost_primary_row_color">#292929</color>
+    <color name="black_theme_ghost_alternating_row_color">#303030</color>
+
+    <!-- White Theme (Base: primary #FFFFFF, alt #E8E8E8) -->
+    <color name="white_theme_ghost_primary_row_color">#EAEAEA</color>
+    <color name="white_theme_ghost_alternating_row_color">#D6D6D6</color>
+
+    <!-- Blue Theme (Base: primary #FFFFFF, alt #F4F4FA) -->
+    <color name="blue_theme_ghost_primary_row_color">#E6EAF0</color>
+    <color name="blue_theme_ghost_alternating_row_color">#DCE0EA</color>
+
+    <!-- Green Theme (Base: primary #FFFFFF, alt #F1F4EE) -->
+    <color name="green_theme_ghost_primary_row_color">#E7EDE2</color>
+    <color name="green_theme_ghost_alternating_row_color">#D9E2D4</color>
+
+    <!-- Purple Theme (Base: primary #FFFFFF, alt #FBEAEE) -->
+    <color name="purple_theme_ghost_primary_row_color">#EEDDE6</color>
+    <color name="purple_theme_ghost_alternating_row_color">#E0CCD8</color>
+
+    <!-- Coffee Theme (Base: primary #FFFFFF, alt #DCD2AE) -->
+    <color name="coffee_theme_ghost_primary_row_color">#E4DEC7</color>
+    <color name="coffee_theme_ghost_alternating_row_color">#D0C5A0</color>
+
+    <!-- Ruby Theme (Base: primary #FFFFFF, alt #E584AB) -->
+    <color name="ruby_theme_ghost_primary_row_color">#EDACC4</color>
+    <color name="ruby_theme_ghost_alternating_row_color">#D8749C</color>
+
+    <!-- Gray Theme (Base: primary #FFFFFF, alt #E6E6E6) -->
+    <color name="gray_theme_ghost_primary_row_color">#E6E6E6</color>
+    <color name="gray_theme_ghost_alternating_row_color">#D2D2D2</color>
+
 </resources>

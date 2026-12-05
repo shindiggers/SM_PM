@@ -215,6 +215,7 @@
             android:name="com.example.smmoney.views.reports.ReportsPlaceholderActivity"
             android:configChanges="orientation" />
 
+
         <receiver
             android:name="com.example.smmoney.views.repeating.BootCompletedReceiver"
             android:exported="true">

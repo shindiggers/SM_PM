@@ -140,6 +140,10 @@ public class BalanceBar extends FrameLayout {
         }
     }
 
+    public void setPrimaryBalanceClickListener(OnClickListener listener) {
+        this.innerLinearLayout.setOnClickListener(listener);
+    }
+
     public void setFilter(FilterClass aFilter) {
         this.filter = aFilter;
         if (aFilter != null && aFilter.customFilter()) {

@@ -91,6 +91,7 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
         list.add(SMMoney.getAppContext().getString(R.string.FILTER_DATES_LASTQUARTER));
         list.add(SMMoney.getAppContext().getString(R.string.FILTER_DATES_THISYEAR));
         list.add(SMMoney.getAppContext().getString(R.string.FILTER_DATES_LASTYEAR));
+        list.add("Projected");
         return list;
     }
 
@@ -290,6 +291,7 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
             case Enums.kDateRangeLast30Days /*15*/ -> SMMoney.getAppContext().getString(R.string.FILTER_DATES_LAST30DAYS);
             case Enums.kDateRangeLast60Days /*16*/ -> SMMoney.getAppContext().getString(R.string.FILTER_DATES_LAST60DAYS);
             case Enums.kDateRangeLast90Days /*17*/ -> SMMoney.getAppContext().getString(R.string.FILTER_DATES_LAST90DAYS);
+            case 18 -> "Projected";
             default -> SMMoney.getAppContext().getString(R.string.FILTER_DATES_CUSTOM);
         };
     }
@@ -853,6 +855,9 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
                 cal.add(Calendar.MONTH, -3);
                 cal.set(Calendar.DAY_OF_MONTH, cal.getMinimum(Calendar.DAY_OF_MONTH));
                 retDate = cal.getTimeInMillis();
+            } else if (fromDateString.equals("Projected")) {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+                retDate = cal.getTimeInMillis();
             }
         } else {
             cal = CalExt.endOfToday();
@@ -898,6 +903,9 @@ public class FilterClass extends PocketMoneyRecordClass implements Serializable 
                 cal.set(Calendar.MONTH, ((((cal.get(Calendar.MONTH) - 1) / 3) * 3) + 3) - 1);
                 cal.add(Calendar.MONTH, -3);
                 cal.set(Calendar.DAY_OF_MONTH, getMaxDayForMonth(cal));
+                retDate = cal.getTimeInMillis();
+            } else if (fromDateString.equals("Projected")) {
+                cal.add(Calendar.YEAR, 5);
                 retDate = cal.getTimeInMillis();
             }
         }

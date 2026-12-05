@@ -1164,15 +1164,33 @@ public class AccountClass extends PocketMoneyRecordClass implements Serializable
     }
 
     private double balanceOverall() {
-        if (Prefs.getLongPref(Prefs.BALANCEONDATE) <= 0) {
+        long balanceOnDate = Prefs.getLongPref(Prefs.BALANCEONDATE);
+        if (balanceOnDate <= 0) {
             return balanceAsOfDate(CalExt.distantFuture());
         }
         GregorianCalendar cal = new GregorianCalendar();
-        cal.setTimeInMillis(Prefs.getLongPref(Prefs.BALANCEONDATE));
-        return balanceAsOfDate(cal);
+        cal.setTimeInMillis(balanceOnDate);
+        double postedBalance = balanceAsOfDate(cal);
+
+        if (Prefs.getBooleanPref(Prefs.PREFS_FUTURE_INCLUDE_REPEATING)) {
+            // Include unposted projected occurrences of repeating transactions between now and cutoff date
+            ArrayList<RepeatingTransactionClass> repeatingTransactions = com.example.smmoney.database.TransactionDB.queryAllRepeatingTransactions();
+            GregorianCalendar now = new GregorianCalendar();
+            for (RepeatingTransactionClass rtc : repeatingTransactions) {
+                if (rtc.getTransaction() != null && rtc.getTransaction().getAccount().equals(this.account)) {
+                    ArrayList<TransactionClass> projected = rtc.generateProjectedTransactionsUpToDate(cal);
+                    for (TransactionClass pt : projected) {
+                        if (pt.getDate().after(now) || pt.getDate().equals(now)) {
+                            postedBalance += pt.getSubTotal();
+                        }
+                    }
+                }
+            }
+        }
+        return postedBalance;
     }
 
-    private double balanceCurrent() {
+    public double balanceCurrent() {
         GregorianCalendar cal = new GregorianCalendar();
         cal.setTimeInMillis(System.currentTimeMillis());
         return balanceAsOfDate(cal);

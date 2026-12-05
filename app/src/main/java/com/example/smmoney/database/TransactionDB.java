@@ -859,7 +859,9 @@ public class TransactionDB {
         qb.setTables(Database.REPEATINGTRANSACTIONS_TABLE_NAME);
         Cursor curs = Database.query(qb, projection, "deleted=0", null, null, null, null);
         while (curs.moveToNext()) {
-            array.add(new RepeatingTransactionClass(curs.getInt(0)));
+            RepeatingTransactionClass rtc = new RepeatingTransactionClass(curs.getInt(0));
+            rtc.hydrate();
+            array.add(rtc);
         }
         curs.close();
         return array;

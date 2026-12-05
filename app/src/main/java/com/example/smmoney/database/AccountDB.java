@@ -101,7 +101,7 @@ public class AccountDB {
 
     public static String totalWorthLabel(int type) {
         return switch (type) {
-            case Enums.kBalanceTypeFuture /*0*/ -> SMMoney.getAppContext().getString(R.string.SHOW_BALANCES_OVERALL);
+            case Enums.kBalanceTypeFuture /*0*/ -> com.example.smmoney.views.forecast.FutureBalanceDialogHelper.getFutureBalanceLabel();
             case Enums.kBalanceTypeCleared /*1*/ -> SMMoney.getAppContext().getString(R.string.SHOW_BALANCES_CLEARED);
             case Enums.kBalanceTypeCurrent /*2*/ -> SMMoney.getAppContext().getString(R.string.SHOW_BALANCES_CURRENT);
             case Enums.kBalanceTypeAvailableFunds /*3*/ -> SMMoney.getAppContext().getString(R.string.SHOW_BALANCES_AVAILABLEFUNDS);

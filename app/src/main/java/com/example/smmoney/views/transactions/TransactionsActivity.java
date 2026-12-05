@@ -38,6 +38,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.ItemTouchHelper;
 
+import java.util.Comparator;
+
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -58,6 +60,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
 import com.example.smmoney.R;
+import com.example.smmoney.records.RepeatingTransactionClass;
 import com.example.smmoney.SMMoney;
 import com.example.smmoney.database.AccountDB;
 import com.example.smmoney.database.TransactionDB;
@@ -464,6 +467,15 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
         this.balanceBar = layout.findViewById(R.id.balancebar);
         this.balanceBar.nextButton.setOnClickListener(getBalanceBarClickListener());
         this.balanceBar.previousButton.setOnClickListener(getBalanceBarClickListener());
+        this.balanceBar.setPrimaryBalanceClickListener(v -> {
+            int currentType = Prefs.getBooleanPref(Prefs.BALANCEBARUNIFIED) ? Prefs.getIntPref(Prefs.BALANCETYPE) : Prefs.getIntPref(Prefs.BALANCEBARREGISTER);
+            if (currentType == Enums.kBalanceTypeFuture /*0*/) {
+                com.example.smmoney.views.forecast.FutureBalanceDialogHelper.showBottomSheet(TransactionsActivity.this, () -> {
+                    TransactionsActivity.this.reloadBalanceBar();
+                    TransactionsActivity.this.reloadData();
+                });
+            }
+        });
         this.recyclerView = layout.findViewById(R.id.the_list);
         this.recyclerView.setLayoutManager(new LinearLayoutManager(this));
         this.adapter = new TransactionRecyclerViewAdapter(this);
@@ -483,14 +495,27 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
                 TransactionClass transaction = adapter.getElements().get(position);
                 if (direction == ItemTouchHelper.RIGHT) {
                     // Edit
-                    Intent intent = new Intent(TransactionsActivity.this, TransactionEditActivity.class);
-                    intent.putExtra("Transaction", transaction);
-                    editLauncher.launch(intent);
+                    if (transaction.isProjectedTransaction) {
+                        RepeatingTransactionClass rtc = new RepeatingTransactionClass(transaction.repeatingScheduleID);
+                        rtc.hydrate();
+                        Intent intent = new Intent(TransactionsActivity.this, TransactionEditActivity.class);
+                        intent.putExtra("Transaction", rtc.getTransaction());
+                        intent.putExtra("isRepeating", true);
+                        editLauncher.launch(intent);
+                    } else {
+                        Intent intent = new Intent(TransactionsActivity.this, TransactionEditActivity.class);
+                        intent.putExtra("Transaction", transaction);
+                        editLauncher.launch(intent);
+                    }
                     adapter.notifyItemChanged(position);
                 } else if (direction == ItemTouchHelper.LEFT) {
                     // Delete
-                    deleteTransaction(transaction);
-                    adapter.notifyItemChanged(position);
+                    if (transaction.isProjectedTransaction) {
+                        handleGhostSwipeDelete(transaction, position);
+                    } else {
+                        deleteTransaction(transaction);
+                        adapter.notifyItemChanged(position);
+                    }
                 }
             }
 
@@ -603,7 +628,90 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
 
     @SuppressLint("NotifyDataSetChanged")
     public void reloadData() {
-        this.adapter.setElements(TransactionDB.queryWithFilter(this._filter));
+        ArrayList<TransactionClass> transList = TransactionDB.queryWithFilter(this._filter);
+        
+        // If in Future/Forecast mode with repeating transactions enabled, generate ghost projections
+        int balanceType = Prefs.getBooleanPref(Prefs.BALANCEBARUNIFIED) ? Prefs.getIntPref(Prefs.BALANCETYPE) : Prefs.getIntPref(Prefs.BALANCEBARREGISTER);
+        long balanceOnDate = Prefs.getLongPref(Prefs.BALANCEONDATE);
+        boolean includeRepeating = Prefs.getBooleanPref(Prefs.PREFS_FUTURE_INCLUDE_REPEATING);
+
+        if (balanceType == Enums.kBalanceTypeFuture && balanceOnDate > 0 && includeRepeating) {
+            String currentAccount = this._filter.getAccount();
+            if (currentAccount != null && !currentAccount.isEmpty()) {
+                GregorianCalendar toDate = new GregorianCalendar();
+                toDate.setTimeInMillis(balanceOnDate);
+                ArrayList<RepeatingTransactionClass> repeatingList = TransactionDB.queryAllRepeatingTransactions();
+                ArrayList<TransactionClass> projectedList = new ArrayList<>();
+                for (RepeatingTransactionClass rtc : repeatingList) {
+                    if (rtc.getTransaction() != null && currentAccount.equals(rtc.getTransaction().getAccount())) {
+                        ArrayList<TransactionClass> projected = rtc.generateProjectedTransactionsUpToDate(toDate);
+                        projectedList.addAll(projected);
+                    }
+                }
+
+                if (!projectedList.isEmpty()) {
+                    // Sort projected transactions chronologically ascending first to compute forward running balances
+                    projectedList.sort(Comparator.comparing(TransactionClass::getDate)
+                            .thenComparingInt(o -> o.repeatingScheduleID));
+
+                    // Determine baseline balance from actual posted ledger
+                    AccountClass act = AccountDB.recordFor(currentAccount);
+                    double currentLedgerBalance = act != null ? act.balanceCurrent() : 0.0d;
+                    // If there are posted transactions in the list, latest chronological running balance is the starting point
+                    boolean descending = Prefs.getStringPref(Prefs.NEWESTTRANSACTIONFIRST).equals(SMMoney.getAppContext().getString(R.string.TRANSACTIONS_OPTIONS_DESCENDING));
+                    double running = currentLedgerBalance;
+                    if (!transList.isEmpty()) {
+                        TransactionClass latestChronologicalTx = descending ? transList.get(0) : transList.get(transList.size() - 1);
+                        running = latestChronologicalTx.runningBalance;
+                    }
+
+                    // Advance cumulative running balance through the ghosts
+                    for (TransactionClass pt : projectedList) {
+                        running += pt.getSubTotal();
+                        pt.runningBalance = running;
+                    }
+
+                    int addedCount = projectedList.size();
+                    if (descending) {
+                        // In descending (newest-first) view, the future projections sit at the TOP
+                        // sorted newest-to-oldest
+                        projectedList.sort((o1, o2) -> {
+                            int comp = o2.getDate().compareTo(o1.getDate());
+                            if (comp != 0) return comp;
+                            return Integer.compare(o2.repeatingScheduleID, o1.repeatingScheduleID);
+                        });
+                        transList.addAll(0, projectedList);
+                    } else {
+                        // In ascending (oldest-first) view, future projections sit at the BOTTOM
+                        transList.addAll(projectedList);
+                    }
+
+                    // UX scrolling/toast cue:
+                    if (this.recyclerView != null && this.recyclerView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                        int firstVisible = lm.findFirstVisibleItemPosition();
+                        int lastVisible = lm.findLastVisibleItemPosition();
+                        if (descending) {
+                            if (firstVisible <= 1) {
+                                // User was already at or touching the top of the list: smoothly scroll up to reveal the new forecasts
+                                this.recyclerView.post(() -> this.recyclerView.smoothScrollToPosition(0));
+                            } else {
+                                Toast.makeText(this, getResources().getQuantityString(R.plurals.SCHEDULED_COUNT_PROJECTED, addedCount, addedCount), Toast.LENGTH_SHORT).show();
+                            }
+                        } else {
+                            int totalBefore = transList.size() - addedCount;
+                            if (lastVisible >= totalBefore - 2) {
+                                // User was at the bottom: smooth scroll to reveal the forecast additions
+                                this.recyclerView.post(() -> this.recyclerView.smoothScrollToPosition(transList.size() - 1));
+                            } else {
+                                Toast.makeText(this, getResources().getQuantityString(R.plurals.SCHEDULED_COUNT_PROJECTED, addedCount, addedCount), Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        this.adapter.setElements(transList);
         // notifyDataSetChanged is appropriate here as queryWithFilter typically replaces 
         // the entire dataset when filters, account selections, or sort orders change.
         this.adapter.notifyDataSetChanged();
@@ -619,6 +727,30 @@ public class TransactionsActivity extends PocketMoneyActivity implements Handler
                     reloadBalanceBar();
                 })
                 .setNegativeButton(R.string.GENERAL_CANCEL, null)
+                .show();
+    }
+
+    private void handleGhostSwipeDelete(final TransactionClass transaction, final int position) {
+        new AlertDialog.Builder(this, PocketMoneyThemes.dialogTheme())
+                .setTitle(R.string.SCHEDULED_TRANSACTION_TITLE)
+                .setMessage(getString(R.string.SCHEDULED_DELETE_CONFIRM_MESSAGE, CalExt.descriptionWithShortDate(transaction.getDate())))
+                .setPositiveButton(R.string.SCHEDULED_SKIP_OCCURRENCE, (dialog, which) -> {
+                    RepeatingTransactionClass rtc = new RepeatingTransactionClass(transaction.repeatingScheduleID);
+                    rtc.hydrate();
+                    rtc.advanceTransactionDateToNextPostDateAfterDate(rtc.getTransaction().getDate());
+                    rtc.saveToDatabase();
+                    reloadData();
+                    reloadBalanceBar();
+                })
+                .setNeutralButton(R.string.SCHEDULED_DELETE_SERIES, (dialog, which) -> {
+                    RepeatingTransactionClass rtc = new RepeatingTransactionClass(transaction.repeatingScheduleID);
+                    rtc.hydrate();
+                    rtc.deleteFromDatabase();
+                    reloadData();
+                    reloadBalanceBar();
+                })
+                .setNegativeButton(R.string.GENERAL_CANCEL, (dialog, which) -> adapter.notifyItemChanged(position))
+                .setOnCancelListener(dialog -> adapter.notifyItemChanged(position))
                 .show();
     }
 

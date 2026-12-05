@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -89,6 +90,7 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
         final TextView category;
         final TextView runningTotal;
         final CheckBox selected;
+        final android.widget.ImageView scheduleActionIcon;
         final View therow;
 
         private boolean isRepeatingInstance(TransactionClass trans) {
@@ -140,8 +142,14 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
             category = v.findViewById(R.id.categorytextview);
             runningTotal = v.findViewById(R.id.runningtotaltextview);
             selected = v.findViewById(R.id.selected);
+            scheduleActionIcon = v.findViewById(R.id.schedule_action_icon);
 
+            scheduleActionIcon.setOnClickListener(v1 -> handleScheduleAction());
             therow.setOnClickListener(v1 -> {
+                if (transaction != null && transaction.isProjectedTransaction) {
+                    handleScheduleAction();
+                    return;
+                }
                 Intent i = new Intent(mContext, TransactionEditActivity.class);
                 i.putExtra("Transaction", transaction);
                 if (mContext instanceof TransactionsActivity) {
@@ -162,6 +170,51 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
                     }
                 }
             });
+        }
+
+        private void handleScheduleAction() {
+            if (transaction == null || !transaction.isProjectedTransaction) return;
+
+            if (!transaction.canPostNow) {
+                Toast.makeText(mContext, mContext.getString(R.string.SCHEDULED_MUST_POST_EARLIER, CalExt.descriptionWithShortDate(transaction.getDate())), Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            CharSequence[] options = new CharSequence[]{
+                    mContext.getString(R.string.SCHEDULED_POST_NOW),
+                    mContext.getString(R.string.SCHEDULED_SKIP_OCCURRENCE),
+                    mContext.getString(R.string.GENERAL_CANCEL)
+            };
+            new androidx.appcompat.app.AlertDialog.Builder(mContext, PocketMoneyThemes.dialogTheme())
+                    .setTitle(R.string.SCHEDULED_TRANSACTION_TITLE)
+                    .setItems(options, (dialog, which) -> {
+                        RepeatingTransactionClass rtc = new RepeatingTransactionClass(transaction.repeatingScheduleID);
+                        rtc.hydrate();
+                        if (which == 0) { // Post Now
+                            GregorianCalendar postDate = (transaction.getDate() != null) ? transaction.getDate() : rtc.getTransaction().getDate();
+                            rtc.postAndAdvanceTransaction(rtc.getTransaction().getSubTotal(), postDate);
+                            rtc.saveToDatabase();
+                            if (mContext instanceof TransactionsActivity) {
+                                ((TransactionsActivity) mContext).reloadData();
+                                ((TransactionsActivity) mContext).reloadBalanceBar();
+                            }
+                        } else if (which == 1) { // Skip Occurrence
+                            new androidx.appcompat.app.AlertDialog.Builder(mContext, PocketMoneyThemes.dialogTheme())
+                                    .setTitle(R.string.SCHEDULED_SKIP_CONFIRM_TITLE)
+                                    .setMessage(mContext.getString(R.string.SCHEDULED_SKIP_CONFIRM_MESSAGE, CalExt.descriptionWithShortDate(transaction.getDate())))
+                                    .setPositiveButton(R.string.SCHEDULED_SKIP_CONFIRM_TITLE, (d, w) -> {
+                                        rtc.advanceTransactionDateToNextPostDateAfterDate(rtc.getTransaction().getDate());
+                                        rtc.saveToDatabase();
+                                        if (mContext instanceof TransactionsActivity) {
+                                            ((TransactionsActivity) mContext).reloadData();
+                                            ((TransactionsActivity) mContext).reloadBalanceBar();
+                                        }
+                                    })
+                                    .setNegativeButton(R.string.GENERAL_CANCEL, null)
+                                    .show();
+                        }
+                    })
+                    .show();
         }
 
         void bind(TransactionClass trans, int position) {
@@ -201,11 +254,16 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
             }
 
             if (willDisplay(Prefs.getBooleanPref(Prefs.TRANSACTIONS_SHOW_ID_FIELD), this.checkNumber)) {
-                if (!Prefs.getBooleanPref(Prefs.TRANSACTIONS_TRUNCATE_ID) && this.transaction.getCheckNumber().length() > 7) {
-                    this.checkNumber.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
-                    this.date.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                String chk = this.transaction.getCheckNumber();
+                if (chk != null) {
+                    if (!Prefs.getBooleanPref(Prefs.TRANSACTIONS_TRUNCATE_ID) && chk.length() > 7) {
+                        this.checkNumber.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        this.date.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    }
+                    this.checkNumber.setText(chk);
+                } else {
+                    this.checkNumber.setText("");
                 }
-                this.checkNumber.setText(this.transaction.getCheckNumber());
             }
 
             String categoryNotesString = "";
@@ -214,20 +272,31 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
                 if (this.transaction.getNumberOfSplits() > 1) {
                     categoryNotesString = mContext.getString(R.string.GENERAL_SPLITS);
                 } else {
-                    categoryNotesString = this.transaction.getCategory();
+                    String cat = this.transaction.getCategory();
+                    categoryNotesString = cat != null ? cat : "";
                 }
             }
 
             if (Prefs.getBooleanPref(Prefs.TRANSACTIONS_SHOW_CLASS_FIELD)) {
-                StringBuilder stringBuilder = new StringBuilder(String.valueOf(categoryNotesString));
-                String str = (categoryNotesString.isEmpty() || this.transaction.getClassName() == null || this.transaction.getClassName().isEmpty()) ? "" : "/";
-                categoryNotesString = stringBuilder.append(str).append(this.transaction.getClassName()).toString();
+                String className = this.transaction.getClassName();
+                if (className != null && !className.isEmpty()) {
+                    if (!categoryNotesString.isEmpty()) {
+                        categoryNotesString += "/" + className;
+                    } else {
+                        categoryNotesString = className;
+                    }
+                }
             }
 
             if (Prefs.getBooleanPref(Prefs.TRANSACTIONS_SHOW_NOTES_FIELD)) {
-                StringBuilder stringBuilder = new StringBuilder(String.valueOf(categoryNotesString));
-                String str = (categoryNotesString.isEmpty() || this.transaction.getMemo() == null || this.transaction.getMemo().isEmpty()) ? "" : " \ufffd ";
-                categoryNotesString = stringBuilder.append(str).append(this.transaction.getMemo()).toString();
+                String memo = this.transaction.getMemo();
+                if (memo != null && !memo.isEmpty()) {
+                    if (!categoryNotesString.isEmpty()) {
+                        categoryNotesString += " • " + memo;
+                    } else {
+                        categoryNotesString = memo;
+                    }
+                }
             }
             this.category.setText(categoryNotesString);
 
@@ -249,10 +318,42 @@ public class TransactionRecyclerViewAdapter extends RecyclerView.Adapter<Transac
             CheckBoxTint.colorCheckBox(this.selected);
             PMGlobal.programaticUpdate = false;
 
-            if (position % 2 == 0) {
-                itemView.setBackgroundResource(PocketMoneyThemes.primaryRowSelector());
+            if (this.transaction.isProjectedTransaction) {
+                // Ghost transaction: themed alternating row banding (20% darker than standard rows)
+                if (position % 2 == 0) {
+                    itemView.setBackgroundColor(PocketMoneyThemes.ghostPrimaryRowColor());
+                } else {
+                    itemView.setBackgroundColor(PocketMoneyThemes.ghostAlternatingRowColor());
+                }
+                this.selected.setVisibility(View.GONE);
+                this.scheduleActionIcon.setVisibility(View.VISIBLE);
+                if (this.transaction.canPostNow) {
+                    this.scheduleActionIcon.setAlpha(1.0f);
+                    this.scheduleActionIcon.setColorFilter(0xFFFF9800); // Prominent orange
+                } else {
+                    this.scheduleActionIcon.setAlpha(0.35f);
+                    this.scheduleActionIcon.setColorFilter(0xFF888888); // Greyed out for future occurrences
+                }
+                
+                // Format date as dd/MM/yy without 4-digit year, matching standard rows
+                String shortDate = CalExt.descriptionWithShortDate(this.transaction.getDate())
+                        .replaceFirst("197", "7").replaceFirst("198", "8").replaceFirst("199", "9")
+                        .replaceFirst("200", "0").replaceFirst("201", "1").replaceFirst("202", "2")
+                        .replaceFirst("203", "3").replaceFirst("204", "4");
+                this.date.setText(shortDate);
+                this.date.setTextColor(0xFFFF9800);
+                if (willDisplay(Prefs.getBooleanPref(Prefs.TRANSACTIONS_SHOW_ID_FIELD), this.checkNumber)) {
+                    this.checkNumber.setText(R.string.SCHEDULED_LABEL);
+                    this.checkNumber.setTextColor(0xFFFF9800);
+                }
             } else {
-                itemView.setBackgroundResource(PocketMoneyThemes.alternatingRowSelector());
+                this.selected.setVisibility(View.VISIBLE);
+                this.scheduleActionIcon.setVisibility(View.GONE);
+                if (position % 2 == 0) {
+                    itemView.setBackgroundResource(PocketMoneyThemes.primaryRowSelector());
+                } else {
+                    itemView.setBackgroundResource(PocketMoneyThemes.alternatingRowSelector());
+                }
             }
         }
 

@@ -29,6 +29,7 @@ import java.io.OutputStream;
 import java.io.Serializable;
 import java.io.StringReader;
 import java.text.DateFormatSymbols;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 
@@ -905,6 +906,50 @@ public class RepeatingTransactionClass extends PocketMoneyRecordClass implements
     public void advanceTransactionDateToNextPostDateAfterDate(GregorianCalendar lastDate) {
         getTransaction().setDate(CalExt.dateWithTimeFromDate(getNextTransactionDateAfter(lastDate), getTransaction().getDate()));
         this.dirty = true;
+    }
+
+    public ArrayList<TransactionClass> generateProjectedTransactionsUpToDate(GregorianCalendar toDate) {
+        ArrayList<TransactionClass> projectedTransactions = new ArrayList<>();
+        if (!isRepeating() || (getEndDate() != null && getTransaction().getDate().after(getEndDate()))) {
+            return projectedTransactions;
+        }
+
+        // Determine the actual next unposted occurrence date based on lastProcessedDate
+        GregorianCalendar currentDate = null;
+        if (this.lastProcessedDate != null) {
+            currentDate = getNextTransactionDateAfter(this.lastProcessedDate);
+        }
+        if (currentDate == null) {
+            currentDate = (GregorianCalendar) getTransaction().getDate().clone();
+        }
+
+        if (getEndDate() != null && currentDate.after(getEndDate())) {
+            return projectedTransactions;
+        }
+
+        int safeCounter = 0;
+        int MAX_PROJECTIONS = 100; // Cap to prevent excessive memory usage
+
+        boolean isFirst = true;
+        while (currentDate.before(toDate) || currentDate.equals(toDate)) {
+            TransactionClass projectedTx = getTransaction().copy();
+            projectedTx.setDate((GregorianCalendar) currentDate.clone());
+            projectedTx.setCleared(false); // Projected transactions are implicitly uncleared
+            projectedTx.isProjectedTransaction = true;
+            projectedTx.repeatingScheduleID = this.repeatingID;
+            projectedTx.canPostNow = isFirst;
+            isFirst = false;
+            projectedTransactions.add(projectedTx);
+            
+            safeCounter++;
+            if (safeCounter > MAX_PROJECTIONS) break;
+
+            currentDate = getNextTransactionDateAfter(currentDate);
+            if (currentDate == null || (getEndDate() != null && currentDate.after(getEndDate()))) {
+                break;
+            }
+        }
+        return projectedTransactions;
     }
 
     private static int insertNewTransactionIDIntoDatabase(int newTransactionID) {

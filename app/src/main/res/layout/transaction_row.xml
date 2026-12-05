@@ -23,6 +23,25 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <ImageView
+        android:id="@+id/schedule_action_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="6dp"
+        android:src="@drawable/ic_schedule_post"
+        android:contentDescription="@string/SCHEDULED_ACTION_ICON_DESC"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/start_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="end"
+        app:constraint_referenced_ids="selected,schedule_action_icon" />
+
     <!-- Row 1 Vertical Anchor -->
     <TextView
         android:id="@+id/datetextview"
@@ -32,7 +51,7 @@
         android:layout_marginTop="4dp"
         android:gravity="start|center_vertical"
         android:textSize="12sp"
-        app:layout_constraintStart_toEndOf="@+id/selected"
+        app:layout_constraintStart_toEndOf="@+id/start_barrier"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="12/31/24" />
 
@@ -47,7 +66,7 @@
         android:maxLines="1"
         android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/selected"
+        app:layout_constraintStart_toEndOf="@+id/start_barrier"
         tools:text="12345" />
 
     <TextView
@@ -108,5 +127,14 @@
         app:layout_constraintBottom_toBottomOf="@+id/checknumbertextview"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/checknumbertextview" />
+
+    <!-- Subtle bottom divider between rows -->
+    <View
+        android:id="@+id/row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"
+        android:alpha="0.25"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
