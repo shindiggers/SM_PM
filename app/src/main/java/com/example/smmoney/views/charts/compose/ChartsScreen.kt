@@ -50,6 +50,7 @@ import com.example.smmoney.R
 import com.example.smmoney.SMMoney
 import com.example.smmoney.database.AccountDB
 import com.example.smmoney.records.AccountClass
+import com.example.smmoney.misc.CalExt
 import com.example.smmoney.misc.Prefs
 import com.example.smmoney.misc.Enums
 import com.example.smmoney.records.FilterClass
@@ -478,6 +479,7 @@ fun CashFlowChart() {
     var lookbackCount by remember { mutableIntStateOf(6) } // Default 6 periods for Cash Flow
     var showFilterDialog by remember { mutableStateOf(false) }
     var filteredAccountIds by remember { mutableStateOf<Set<Int>?>(null) }
+    val cashFlowTitle = stringResource(R.string.REPORT_ITEMS_TITLE, stringResource(R.string.CHARTS_CASHFLOW))
     val context = LocalContext.current
     val lifecycleOwner = context as? LifecycleOwner
 
@@ -644,11 +646,21 @@ fun CashFlowChart() {
                     
                     filter.setCustomFilter(true)
                     
+                    val typeStr = if (clickedItem.isIncome == true) "Income" else "Expenses"
+                    val itemName = "${clickedItem.label} $typeStr"
+                    filter.filterName = itemName
+
                     val intent = android.content.Intent(context, TransactionsActivity::class.java)
                     intent.putExtra("Filter", filter)
-                    // Pass a nice title like "Jan26 Income" or "Q1 26 Expenses"
-                    val typeStr = if (clickedItem.isIncome == true) "Income" else "Expenses"
-                    intent.putExtra("title", "${clickedItem.label} $typeStr")
+                    intent.putExtra("FROM_CHARTS", true)
+                    intent.putExtra("CHART_TITLE", cashFlowTitle)
+                    intent.putExtra("CHART_ITEM_NAME", itemName)
+                    val periodStr = if (filter.dateFrom != null && filter.dateTo != null) {
+                        "${CalExt.descriptionWithMediumDate(filter.dateFrom)} – ${CalExt.descriptionWithMediumDate(filter.dateTo)}"
+                    } else {
+                        clickedItem.label
+                    }
+                    intent.putExtra("CHART_PERIOD", periodStr)
                     context.startActivity(intent)
                 }
             )
