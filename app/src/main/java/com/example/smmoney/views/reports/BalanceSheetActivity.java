@@ -1,0 +1,25 @@
+package com.example.smmoney.views.reports;
+
+import android.os.Bundle;
+import androidx.compose.ui.platform.ComposeView;
+import com.example.smmoney.R;
+import com.example.smmoney.views.PocketMoneyActivity;
+import kotlin.Unit;
+
+public class BalanceSheetActivity extends PocketMoneyActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_charts);
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
+
+        ComposeView composeView = findViewById(R.id.compose_view);
+        BalanceSheetScreenKt.setBalanceSheetScreenContent(composeView, () -> {
+            finish();
+            return Unit.INSTANCE;
+        });
+    }
+}

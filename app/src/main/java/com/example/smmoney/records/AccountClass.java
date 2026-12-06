@@ -700,6 +700,8 @@ public class AccountClass extends PocketMoneyRecordClass implements Serializable
         };
     }
 
+    // Kept as a public domain API for semantic clarity across callers (e.g., reports, charts)
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isAsset() {
         return !isLiability();
     }

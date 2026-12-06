@@ -214,6 +214,18 @@
         <activity
             android:name="com.example.smmoney.views.reports.ReportsPlaceholderActivity"
             android:configChanges="orientation" />
+        <activity
+            android:name="com.example.smmoney.views.reports.ReportsHubActivity"
+            android:configChanges="orientation" />
+        <activity
+            android:name="com.example.smmoney.views.reports.BalanceSheetActivity"
+            android:configChanges="orientation" />
+        <activity
+            android:name="com.example.smmoney.views.reports.SurplusDeficitActivity"
+            android:configChanges="orientation" />
+        <activity
+            android:name="com.example.smmoney.views.more.MoreActivity"
+            android:configChanges="orientation" />
 
 
         <receiver

@@ -23,6 +23,7 @@
     <string name="GENERAL_CLEARED">Cleared</string>
     <string name="GENERAL_CANCEL">Cancel</string>
     <string name="GENERAL_REPORTS">Reports</string>
+    <string name="GENERAL_MORE">More</string>
     <string name="GENERAL_RELAUNCH_APP">Restart Application</string>
     <string name="GENERAL_RELAUNCH_APP_THEME">You must quit and restart PocketMoney for the theme change to take effect.</string>
     <string name="GENERAL_DELETE">Delete</string>
@@ -415,7 +416,6 @@
     <string name="PREFS_MANAGEDLISTS">Managed Lists</string>
     <string name="PREFERENCES_DAYS">days in advance</string> // RepeatingTransactionPrefsActivity
     <string name="PREFERENCES_PASSWORD_TITLE">Password</string>
-    <string name="GENERAL_PREFERENCES">Preferences</string>
     <string name="PREFERENCES_NON_ZERO">Non Zero</string>
 
     <!-- =================================================================== -->

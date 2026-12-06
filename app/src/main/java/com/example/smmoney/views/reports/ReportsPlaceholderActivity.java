@@ -11,7 +11,6 @@ import com.example.smmoney.misc.PocketMoneyThemes;
 import com.example.smmoney.views.PocketMoneyActivity;
 import com.example.smmoney.views.accounts.AccountsActivity;
 import com.example.smmoney.views.budgets.BudgetsActivity;
-import com.example.smmoney.views.charts.ChartsActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class ReportsPlaceholderActivity extends PocketMoneyActivity {
@@ -48,10 +47,10 @@ public class ReportsPlaceholderActivity extends PocketMoneyActivity {
                 intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                 startActivity(intent, androidx.core.app.ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right).toBundle());
                 return true;
-            } else if (itemId == R.id.nav_charts) {
-                Intent intent = new Intent(this, ChartsActivity.class);
+            } else if (itemId == R.id.nav_more) {
+                Intent intent = new Intent(this, com.example.smmoney.views.more.MoreActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                startActivity(intent, androidx.core.app.ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right).toBundle());
+                startActivity(intent, androidx.core.app.ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
                 return true;
             }
             return itemId == R.id.nav_reports;

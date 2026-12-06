@@ -9,11 +9,11 @@
         android:icon="@drawable/ic_budgets"
         android:title="@string/GENERAL_BUDGETS" />
     <item
-        android:id="@+id/nav_charts"
-        android:icon="@drawable/ic_charts"
-        android:title="@string/CHARTS_MORECHARTS" />
-    <item
         android:id="@+id/nav_reports"
         android:icon="@drawable/ic_reports"
         android:title="@string/GENERAL_REPORTS" />
+    <item
+        android:id="@+id/nav_more"
+        android:icon="@drawable/ic_more_horiz"
+        android:title="@string/GENERAL_MORE" />
 </menu>

@@ -53,8 +53,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.example.smmoney.views.budgets.BudgetsActivity;
-import com.example.smmoney.views.charts.ChartsActivity;
-import com.example.smmoney.views.reports.ReportsPlaceholderActivity;
+import com.example.smmoney.views.more.MoreActivity;
+import com.example.smmoney.views.reports.ReportsHubActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -1007,12 +1007,12 @@ public class AccountsActivity extends PocketMoneyActivity implements
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
             return true;
         } else if (itemId == R.id.nav_reports) {
-            Intent intent = new Intent(AccountsActivity.this, ReportsPlaceholderActivity.class);
+            Intent intent = new Intent(AccountsActivity.this, ReportsHubActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
             return true;
-        } else if (itemId == R.id.nav_charts) {
-            Intent intent = new Intent(AccountsActivity.this, ChartsActivity.class);
+        } else if (itemId == R.id.nav_more) {
+            Intent intent = new Intent(AccountsActivity.this, MoreActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
             return true;
@@ -1357,8 +1357,6 @@ public class AccountsActivity extends PocketMoneyActivity implements
     public boolean onCreateOptionsMenu(Menu menu) {
         Log.d("ACCOUNTSACTIVITY", "Menu has just been opened");
         menu.add(0, MENU_NEW, 0, SMMoney.getAppContext().getString(R.string.ACCOUNT_NEW)).setIcon(R.drawable.abouticon);
-        menu.add(0, MENU_PREFS, 0, SMMoney.getAppContext().getString(R.string.GENERAL_PREFERENCES)).setIcon(R.drawable.abouticon);
-        menu.add(0, MENU_TRANSFER, 0, SMMoney.getAppContext().getString(R.string.TOOLS_FILETRANSFERS)).setIcon(R.drawable.abouticon);
         menu.add(0, MENU_VIEW, 0, SMMoney.getAppContext().getString(R.string.VIEW_OPTIONS)).setIcon(R.drawable.abouticon);
         menu.add(0, MENU_REPEATING, 0, SMMoney.getAppContext().getString(R.string.REPEATING_TRANSACTIONS)).setIcon(R.drawable.abouticon);
         menu.add(0, MENU_QUIT, 0, SMMoney.getAppContext().getString(R.string.GENERAL_QUIT)).setIcon(R.drawable.abouticon);

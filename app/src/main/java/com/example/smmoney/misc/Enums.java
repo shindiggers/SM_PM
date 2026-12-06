@@ -146,7 +146,6 @@ public class Enums {
     public static final int kReportPeriodTwoMonths = 1;
 
     public static final int kReportsChartTypeBar = 2;
-    public static final int kReportsChartTypeLine = 3;
     public static final int kReportsChartTypeNone = 0;
     public static final int kReportsChartTypePie = 1;
 

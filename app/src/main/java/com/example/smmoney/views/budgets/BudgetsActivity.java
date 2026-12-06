@@ -42,8 +42,8 @@ import com.example.smmoney.records.CategoryBudgetClass;
 import com.example.smmoney.records.CategoryClass;
 import com.example.smmoney.views.PocketMoneyActivity;
 import com.example.smmoney.views.accounts.AccountsActivity;
-import com.example.smmoney.views.charts.ChartsActivity;
-import com.example.smmoney.views.reports.ReportsPlaceholderActivity;
+import com.example.smmoney.views.more.MoreActivity;
+import com.example.smmoney.views.reports.ReportsHubActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.GregorianCalendar;
@@ -52,11 +52,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class BudgetsActivity extends PocketMoneyActivity implements BudgetScheduleDialog.ScheduleDialogListener, BudgetsPeriodDialog.BudgetsDialogListner, DatePickerDialog.OnDateSetListener {
-    private final int MENU_GOTODATE = 3;
-    private final int MENU_NEW = 1;
-    private final int MENU_PREFS = 2;
-    private final int MENU_QUIT = 5;
-    private final int MENU_SORT = 4;
+    private static final int MENU_GOTODATE = 3;
+    private static final int MENU_NEW = 1;
+    private static final int MENU_PREFS = 2;
+    private static final int MENU_QUIT = 5;
+    private static final int MENU_SORT = 4;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     final ActivityResultLauncher<Intent> editLauncher = registerForActivityResult(
@@ -207,12 +207,12 @@ public class BudgetsActivity extends PocketMoneyActivity implements BudgetSchedu
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right).toBundle());
             return true;
         } else if (itemId == R.id.nav_reports) {
-            Intent intent = new Intent(BudgetsActivity.this, ReportsPlaceholderActivity.class);
+            Intent intent = new Intent(BudgetsActivity.this, ReportsHubActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
             return true;
-        } else if (itemId == R.id.nav_charts) {
-            Intent intent = new Intent(BudgetsActivity.this, ChartsActivity.class);
+        } else if (itemId == R.id.nav_more) {
+            Intent intent = new Intent(BudgetsActivity.this, MoreActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_right, R.anim.slide_out_left).toBundle());
             return true;
@@ -478,7 +478,6 @@ public class BudgetsActivity extends PocketMoneyActivity implements BudgetSchedu
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(0, MENU_NEW, 0, SMMoney.getAppContext().getString(R.string.BUDGETS_NEW)).setIcon(R.drawable.ic_add_circle_outline_white_24dp_svg).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         menu.add(0, MENU_SORT, 0, SMMoney.getAppContext().getString(R.string.TRANSACTIONS_OPTIONS_SORTON)).setIcon(R.drawable.ic_sort).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        menu.add(0, MENU_PREFS, 0, SMMoney.getAppContext().getString(R.string.GENERAL_PREFERENCES));
         menu.add(0, MENU_GOTODATE, 0, SMMoney.getAppContext().getString(R.string.TRANSACTIONS_OPTIONS_GOTO));
         menu.add(0, MENU_QUIT, 0, SMMoney.getAppContext().getString(R.string.GENERAL_QUIT));
         return true;
