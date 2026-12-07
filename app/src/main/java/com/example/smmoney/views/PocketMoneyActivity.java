@@ -37,6 +37,12 @@ public abstract class PocketMoneyActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         setTheme(PocketMoneyThemes.currentAppTheme());
         super.onCreate(savedInstanceState);
+        
+        // Ensure status bar icons match light/dark theme
+        androidx.core.view.WindowInsetsControllerCompat insetsController =
+                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        insetsController.setAppearanceLightStatusBars(!PocketMoneyThemes.isDarkTheme());
+
         setResult(0);
         String dontShowPass = null;
         try {

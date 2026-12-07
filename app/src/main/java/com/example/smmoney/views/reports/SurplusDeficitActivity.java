@@ -10,7 +10,7 @@ public class SurplusDeficitActivity extends PocketMoneyActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_charts);
+        setContentView(R.layout.activity_compose_fullscreen);
 
         if (getSupportActionBar() != null) {
             getSupportActionBar().hide();
