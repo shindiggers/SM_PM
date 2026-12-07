@@ -44,9 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.smmoney.misc.CalExt
 import com.example.smmoney.misc.CurrencyExt
-import com.example.smmoney.misc.Enums
 import com.example.smmoney.misc.Prefs
-import com.example.smmoney.records.TransactionClass
 import java.util.GregorianCalendar
 
 @Composable
@@ -188,8 +186,13 @@ private fun PeriodSectionCard(
                     )
                 }
 
+                val subtotalStr = if (section.subtotal >= 0) {
+                    CurrencyExt.amountAsCurrency(section.subtotal, currency)
+                } else {
+                    "-" + CurrencyExt.amountAsCurrency(-section.subtotal, currency)
+                }
                 Text(
-                    text = CurrencyExt.amountAsCurrency(section.subtotal, currency),
+                    text = subtotalStr,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -206,8 +209,8 @@ private fun PeriodSectionCard(
                             modifier = Modifier.padding(16.dp)
                         )
                     } else {
-                        section.transactions.forEachIndexed { tIdx, txn ->
-                            TransactionRowItem(txn = txn, currency = currency)
+                        section.transactions.forEachIndexed { tIdx, item ->
+                            TransactionRowItem(item = item, currency = currency)
                             if (tIdx < section.transactions.size - 1) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(start = 16.dp),
@@ -223,9 +226,15 @@ private fun PeriodSectionCard(
 }
 
 @Composable
-private fun TransactionRowItem(txn: TransactionClass, currency: String) {
-    val isDeposit = txn.type == Enums.kTransactionTypeDeposit
-    val amountColor = if (isDeposit) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface
+private fun TransactionRowItem(item: PeriodTransactionItem, currency: String) {
+    val isDeposit = item.isDeposit
+    val amountColor = if (isDeposit) Color(0xFF2E7D32) else Color(0xFFC62828)
+    val formattedAmount = if (isDeposit) {
+        CurrencyExt.amountAsCurrency(item.categoryAmount, currency)
+    } else {
+        "-" + CurrencyExt.amountAsCurrency(item.categoryAmount, currency)
+    }
+    val txn = item.transaction
     val dateStr = txn.date?.let { CalExt.descriptionWithMediumDate(it) } ?: ""
     val payee = txn.payee ?: "No Payee"
     val accountName = txn.account ?: ""
@@ -238,11 +247,21 @@ private fun TransactionRowItem(txn: TransactionClass, currency: String) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = payee,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = payee,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (item.isSplit) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "<Split>",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = dateStr,
@@ -260,7 +279,7 @@ private fun TransactionRowItem(txn: TransactionClass, currency: String) {
         }
 
         Text(
-            text = CurrencyExt.amountAsCurrency(kotlin.math.abs(txn.amount), currency),
+            text = formattedAmount,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             color = amountColor
         )

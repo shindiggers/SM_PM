@@ -31,6 +31,7 @@ import androidx.core.os.BundleCompat;
 import com.example.smmoney.R;
 import com.example.smmoney.SMMoney;
 import com.example.smmoney.database.AccountDB;
+import com.example.smmoney.misc.Enums;
 import com.example.smmoney.misc.PocketMoneyThemes;
 import com.example.smmoney.misc.Prefs;
 import com.example.smmoney.records.AccountClass;
@@ -742,6 +743,60 @@ public class LookupsListActivity extends PocketMoneyActivity {
         }
 
         final int theItem = this.currentType;
+        if (theItem == LookupsListActivity.CATEGORY_LOOKUP) {
+            View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_rename_lookup, null);
+            EditText input = dialogView.findViewById(R.id.edit_new_name);
+            View typeSection = dialogView.findViewById(R.id.layout_category_type);
+            RadioGroup typeGroup = dialogView.findViewById(R.id.category_type_group);
+            RadioButton radioExpense = dialogView.findViewById(R.id.radio_category_expense);
+            RadioButton radioIncome = dialogView.findViewById(R.id.radio_category_income);
+            TextView helperText = dialogView.findViewById(R.id.helper_text);
+
+            // Hide rename scope controls for "New Item" dialog
+            dialogView.findViewById(R.id.label_scope).setVisibility(View.GONE);
+            dialogView.findViewById(R.id.scope_group).setVisibility(View.GONE);
+            helperText.setVisibility(View.GONE);
+
+            // Show category type selector
+            typeSection.setVisibility(View.VISIBLE);
+
+            int labelColor = PocketMoneyThemes.fieldLabelColor();
+            int textColor = PocketMoneyThemes.primaryCellTextColor();
+            ColorStateList tint = ColorStateList.valueOf(PocketMoneyThemes.currentTintColor());
+
+            ((TextView) dialogView.findViewById(R.id.label_new_name)).setTextColor(labelColor);
+            ((TextView) dialogView.findViewById(R.id.label_category_type)).setTextColor(labelColor);
+            input.setTextColor(textColor);
+            View underline = dialogView.findViewById(R.id.edit_underline);
+            underline.setBackgroundColor(PocketMoneyThemes.currentTintColor());
+
+            radioExpense.setTextColor(textColor);
+            radioExpense.setButtonTintList(tint);
+            radioIncome.setTextColor(textColor);
+            radioIncome.setButtonTintList(tint);
+
+            AlertDialog dialog = new AlertDialog.Builder(this, PocketMoneyThemes.dialogTheme())
+                    .setTitle(R.string.LOOKUPS_NEW_ITEM)
+                    .setView(dialogView)
+                    .setPositiveButton(R.string.GENERAL_OK, (d, which) -> {
+                        String value = input.getText().toString().trim();
+                        if (value.isEmpty()) return;
+                        int catType = (typeGroup.getCheckedRadioButtonId() == R.id.radio_category_income)
+                                ? Enums.kCategoryIncome : Enums.kCategoryExpense;
+                        CategoryClass.insertIntoDatabase(value, catType);
+                        LookupsListActivity.this.reloadData();
+                    })
+                    .setNegativeButton(R.string.GENERAL_CANCEL, null)
+                    .create();
+
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            }
+            dialog.setOnShowListener(d -> input.requestFocus());
+            dialog.show();
+            return true;
+        }
+
         AlertDialog.Builder alert = new AlertDialog.Builder(this, PocketMoneyThemes.dialogTheme());
         final EditText input = new EditText(this);
         alert.setTitle(R.string.LOOKUPS_NEW_ITEM);
@@ -752,9 +807,6 @@ public class LookupsListActivity extends PocketMoneyActivity {
             switch (theItem) {
                 case LookupsListActivity.PAYEE_LOOKUP /*4*/:
                     PayeeClass.insertIntoDatabase(value);
-                    break;
-                case LookupsListActivity.CATEGORY_LOOKUP /*5*/:
-                    CategoryClass.insertIntoDatabase(value);
                     break;
                 case LookupsListActivity.CLASS_LOOKUP /*6*/:
                     ClassNameClass.insertIntoDatabase(value);
@@ -779,6 +831,10 @@ public class LookupsListActivity extends PocketMoneyActivity {
         RadioButton scopePopup = dialogView.findViewById(R.id.scope_popup_only);
         RadioButton scopeEverywhere = dialogView.findViewById(R.id.scope_everywhere);
         TextView helperText = dialogView.findViewById(R.id.helper_text);
+        View typeSection = dialogView.findViewById(R.id.layout_category_type);
+        RadioGroup typeGroup = dialogView.findViewById(R.id.category_type_group);
+        RadioButton radioExpense = dialogView.findViewById(R.id.radio_category_expense);
+        RadioButton radioIncome = dialogView.findViewById(R.id.radio_category_income);
 
         // Theme the dialog elements
         int labelColor = PocketMoneyThemes.fieldLabelColor();
@@ -805,6 +861,30 @@ public class LookupsListActivity extends PocketMoneyActivity {
         
         helperText.setText(getString(R.string.BUDGETS_DIALOG_RENAME_LOOKUP_HELPER_TEXT));
 
+        CategoryClass existingCategory = null;
+        if (theItem == LookupsListActivity.CATEGORY_LOOKUP) {
+            typeSection.setVisibility(View.VISIBLE);
+            ((TextView) dialogView.findViewById(R.id.label_category_type)).setTextColor(labelColor);
+            radioExpense.setTextColor(textColor);
+            radioExpense.setButtonTintList(tint);
+            radioIncome.setTextColor(textColor);
+            radioIncome.setButtonTintList(tint);
+
+            int catId = CategoryClass.idForCategory(originalString);
+            if (catId > 0) {
+                existingCategory = new CategoryClass(catId);
+                if (existingCategory.getType() == Enums.kCategoryIncome) {
+                    radioIncome.setChecked(true);
+                } else {
+                    radioExpense.setChecked(true);
+                }
+            }
+        } else {
+            typeSection.setVisibility(View.GONE);
+        }
+
+        final CategoryClass finalExistingCat = existingCategory;
+
         AlertDialog dialog = new AlertDialog.Builder(this, PocketMoneyThemes.dialogTheme())
                 .setTitle(R.string.LOOKUPS_RENAMEITEM)
                 .setView(dialogView)
@@ -820,6 +900,14 @@ public class LookupsListActivity extends PocketMoneyActivity {
                             break;
                         case LookupsListActivity.CATEGORY_LOOKUP /*5*/:
                             CategoryClass.renameFromToInDatabase(originalString, value, updateEverywhere);
+                            if (finalExistingCat != null) {
+                                int selectedType = (typeGroup.getCheckedRadioButtonId() == R.id.radio_category_income)
+                                        ? Enums.kCategoryIncome : Enums.kCategoryExpense;
+                                if (finalExistingCat.getType() != selectedType) {
+                                    finalExistingCat.setType(selectedType);
+                                    finalExistingCat.saveToDatabase();
+                                }
+                            }
                             break;
                         case LookupsListActivity.CLASS_LOOKUP /*6*/:
                             ClassNameClass.renameFromToInDatabase(originalString, value, updateEverywhere);

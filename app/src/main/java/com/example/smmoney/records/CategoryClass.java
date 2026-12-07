@@ -250,13 +250,17 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
     }
 
     public static int insertIntoDatabase(String cat) {
+        return insertIntoDatabase(cat, Enums.kCategoryExpense /*0*/);
+    }
+
+    public static int insertIntoDatabase(String cat, int type) {
         if (cat == null || cat.isEmpty()) {
             return 0;
         }
         ContentValues content = new ContentValues();
         content.put("timestamp", System.currentTimeMillis() / 1000);
         content.put("category", cat);
-        content.put("type", Enums.kTransactionTypeWithdrawal /*0*/);
+        content.put("type", type);
         content.put(Prefs.DISPLAY_BUDGETPERIOD, Enums.kBudgetPeriodMonth /*2*/);
         content.put("serverID", Database.newServerID());
         long id = Database.replace(Database.CATEGORIES_TABLE_NAME, null, content);
@@ -264,6 +268,45 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
             return (int) id;
         }
         return 0;
+    }
+
+    public static void inferCategoryTypesOnce() {
+        if (Prefs.getBooleanPref(Prefs.CATEGORY_TYPE_INFERRED)) {
+            return;
+        }
+        try {
+            // First, well-known income categories like Salary should be set to Income (1)
+            String salaryName = SMMoney.getAppContext().getString(R.string.DEFAULTCATEGORIES16);
+            Database.execSQL("UPDATE categories SET type = " + Enums.kCategoryIncome +
+                    " WHERE deleted = 0 AND (UPPER(category) = UPPER(" + Database.SQLFormat(salaryName) +
+                    ") OR UPPER(category) LIKE 'SALARY%' OR UPPER(category) LIKE 'WAGES%' OR UPPER(category) LIKE 'INCOME%') AND type = " + Enums.kCategoryExpense);
+
+            // Second, infer based on historical transaction net amounts (deposits > withdrawals)
+            Database.execSQL("UPDATE categories SET type = " + Enums.kCategoryIncome +
+                    " WHERE deleted = 0 AND category IN (" +
+                    "   SELECT category FROM (" +
+                    "       SELECT category, SUM(CASE WHEN type = 1 THEN amount ELSE -amount END) as net_amount" +
+                    "       FROM transactions" +
+                    "       WHERE deleted = 0 AND toAccountID = 0 AND type NOT IN (2, 3) AND category IS NOT NULL AND category != ''" +
+                    "       GROUP BY category" +
+                    "   ) WHERE net_amount > 0" +
+                    ") AND type = " + Enums.kCategoryExpense);
+
+            // Also check split items for categories whose only usage might be in splits
+            Database.execSQL("UPDATE categories SET type = " + Enums.kCategoryIncome +
+                    " WHERE deleted = 0 AND category IN (" +
+                    "   SELECT categoryID FROM (" +
+                    "       SELECT s.categoryID, SUM(CASE WHEN t.type = 1 THEN s.amount ELSE -s.amount END) as net_amount" +
+                    "       FROM splits s JOIN transactions t ON s.transactionID = t.transactionID" +
+                    "       WHERE s.deleted = 0 AND t.deleted = 0 AND t.toAccountID = 0 AND t.type NOT IN (2, 3) AND s.categoryID IS NOT NULL AND s.categoryID != ''" +
+                    "       GROUP BY s.categoryID" +
+                    "   ) WHERE net_amount > 0" +
+                    ") AND type = " + Enums.kCategoryExpense);
+        } catch (Exception e) {
+            Log.e("PocketMoney", "Error inferring category types: " + e.getMessage());
+        } finally {
+            Prefs.setPref(Prefs.CATEGORY_TYPE_INFERRED, true);
+        }
     }
 
     public static int idForCategoryElseAddIfMissing(String cat, boolean addIt) {

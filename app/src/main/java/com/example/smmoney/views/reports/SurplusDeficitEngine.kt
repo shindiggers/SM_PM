@@ -23,12 +23,19 @@ data class CategorySparklineItem(
     val hasSubcategories: Boolean get() = subcategories.isNotEmpty()
 }
 
+data class PeriodTransactionItem(
+    val transaction: TransactionClass,
+    val categoryAmount: Double,
+    val isDeposit: Boolean,
+    val isSplit: Boolean
+)
+
 data class PeriodSection(
     val periodLabel: String,
     val fromDate: GregorianCalendar,
     val toDate: GregorianCalendar,
     val subtotal: Double,
-    val transactions: List<TransactionClass>
+    val transactions: List<PeriodTransactionItem>
 )
 
 data class SurplusDeficitReportData(
@@ -91,7 +98,7 @@ object SurplusDeficitEngine {
 
         val queriedArray: Array<TransactionClass>? = TransactionDB.queryWithFilterToCArray(tempFilter)
         val allTxns: List<TransactionClass> = (queriedArray?.toList() ?: emptyList())
-            .filter { !it.deleted && it.type != Enums.kTransactionTypeTransferTo && it.type != Enums.kTransactionTypeTransferFrom }
+            .filter { !it.deleted && !it.isTransfer && it.type != Enums.kTransactionTypeTransferTo && it.type != Enums.kTransactionTypeTransferFrom }
 
         val periodTransactions: List<List<TransactionClass>> = periodRanges.map { (start, end) ->
             allTxns.filter { txn ->
@@ -100,45 +107,88 @@ object SurplusDeficitEngine {
             }
         }
 
-        var totalIncome = 0.0
-        var totalExpenses = 0.0
+        // Query all categories to get their configured type (0 = Expense, 1 = Income)
+        val categoryTypeMap = mutableMapOf<String, Int>()
+        try {
+            val cats = com.example.smmoney.records.CategoryClass.allCategoriesInDatabase()
+            for (c in cats) {
+                if (c.category != null && c.category.isNotEmpty()) {
+                    categoryTypeMap[c.category] = c.type
+                }
+            }
+        } catch (_: Exception) {}
 
-        val incomeCatMap = mutableMapOf<String, DoubleArray>()
-        val expenseCatMap = mutableMapOf<String, DoubleArray>()
+        // Net amounts per category per period: positive indicates net deposit, negative indicates net withdrawal
+        val netCatMap = mutableMapOf<String, DoubleArray>()
 
         for ((idx, txnsInPeriod) in periodTransactions.withIndex()) {
             for (txn in txnsInPeriod) {
-                val catString: String = txn.category ?: "Uncategorized"
-                val amount = kotlin.math.abs(txn.amount)
-                val isIncome = txn.type == Enums.kTransactionTypeDeposit
-
-                val map = if (isIncome) incomeCatMap else expenseCatMap
-                val arr = map.getOrPut(catString) { DoubleArray(lookbackPeriods) }
-                arr[idx] += amount
-
-                if (idx == periodTransactions.size - 1) {
-                    if (isIncome) totalIncome += amount else totalExpenses += amount
+                val splits = txn.splits
+                if (splits != null && splits.size > 1) {
+                    for (split in splits) {
+                        if (split.isTransfer) continue
+                        val cat = if (!split.category.isNullOrEmpty()) split.category else (txn.category ?: "Uncategorized")
+                        val splitAmt = split.amount
+                        // Deposit adds, Withdrawal subtracts
+                        val signedAmt = if (txn.type == Enums.kTransactionTypeDeposit) kotlin.math.abs(splitAmt) else -kotlin.math.abs(splitAmt)
+                        val arr = netCatMap.getOrPut(cat) { DoubleArray(lookbackPeriods) }
+                        arr[idx] += signedAmt
+                    }
+                } else {
+                    val cat = if (!txn.category.isNullOrEmpty()) txn.category else "Uncategorized"
+                    val signedAmt = if (txn.type == Enums.kTransactionTypeDeposit) kotlin.math.abs(txn.amount) else -kotlin.math.abs(txn.amount)
+                    val arr = netCatMap.getOrPut(cat) { DoubleArray(lookbackPeriods) }
+                    arr[idx] += signedAmt
                 }
             }
         }
 
-        val incomeList = incomeCatMap.map { (catName, arr) ->
-            CategorySparklineItem(
-                categoryName = catName,
-                isIncome = true,
-                currentPeriodAmount = arr.last(),
-                trailingValues = arr.toList()
-            )
-        }.sortedByDescending { it.currentPeriodAmount }
+        val incomeCategoriesList = mutableListOf<CategorySparklineItem>()
+        val expenseCategoriesList = mutableListOf<CategorySparklineItem>()
 
-        val expenseList = expenseCatMap.map { (catName, arr) ->
-            CategorySparklineItem(
-                categoryName = catName,
-                isIncome = false,
-                currentPeriodAmount = arr.last(),
-                trailingValues = arr.toList()
-            )
-        }.sortedByDescending { it.currentPeriodAmount }
+        for ((catName, arr) in netCatMap) {
+            val configuredType = categoryTypeMap[catName]
+            // If configured as Income (1), it belongs in Income.
+            // If configured as Expense (0), it belongs in Expenses.
+            // If not found in map, infer by whether the current period net is >= 0
+            val isIncome = when (configuredType) {
+                Enums.kCategoryIncome -> true
+                Enums.kCategoryExpense -> false
+                else -> arr.last() >= 0
+            }
+
+            if (isIncome) {
+                // For income, positive net is normal income; display values as positive net
+                val currentAmt = arr.last()
+                val trailing = arr.map { kotlin.math.max(0.0, it) }
+                incomeCategoriesList.add(
+                    CategorySparklineItem(
+                        categoryName = catName,
+                        isIncome = true,
+                        currentPeriodAmount = currentAmt,
+                        trailingValues = trailing
+                    )
+                )
+            } else {
+                // For expenses, a net withdrawal is a positive expense (e.g. -492 net withdrawal -> 492 expense)
+                val currentAmt = -arr.last()
+                val trailing = arr.map { kotlin.math.max(0.0, -it) }
+                expenseCategoriesList.add(
+                    CategorySparklineItem(
+                        categoryName = catName,
+                        isIncome = false,
+                        currentPeriodAmount = currentAmt,
+                        trailingValues = trailing
+                    )
+                )
+            }
+        }
+
+        incomeCategoriesList.sortByDescending { it.currentPeriodAmount }
+        expenseCategoriesList.sortByDescending { it.currentPeriodAmount }
+
+        val totalIncome = incomeCategoriesList.sumOf { it.currentPeriodAmount }
+        val totalExpenses = expenseCategoriesList.sumOf { it.currentPeriodAmount }
 
         val periodLabel = when (periodType) {
             Enums.kBudgetPeriodQuarter -> "Quarter to ${CalExt.descriptionWithShortMonth(currentEnd)} ${currentEnd.get(Calendar.YEAR)}"
@@ -152,8 +202,8 @@ object SurplusDeficitEngine {
             toDate = currentEnd,
             totalIncome = totalIncome,
             totalExpenses = totalExpenses,
-            incomeCategories = incomeList,
-            expenseCategories = expenseList
+            incomeCategories = incomeCategoriesList,
+            expenseCategories = expenseCategoriesList
         )
     }
 
@@ -198,21 +248,61 @@ object SurplusDeficitEngine {
             val queriedArray: Array<TransactionClass>? = TransactionDB.queryWithFilterToCArray(tempFilter)
             val txns: List<TransactionClass> = (queriedArray?.toList() ?: emptyList())
                 .filter { txn ->
-                    !txn.deleted && (
-                        txn.category == categoryName ||
-                        (txn.splits != null && txn.splits.any { s -> s.category == categoryName })
-                    )
+                    !txn.deleted && !txn.isTransfer && txn.type != Enums.kTransactionTypeTransferTo && txn.type != Enums.kTransactionTypeTransferFrom
                 }
 
-            val subtotal = txns.sumOf { kotlin.math.abs(it.amount) }
+            val items = mutableListOf<PeriodTransactionItem>()
+            var netSubtotal = 0.0
+
+            for (txn in txns) {
+                val splits = txn.splits
+                val isSplit = splits != null && splits.size > 1
+                if (isSplit) {
+                    var matchedSplitAmt = 0.0
+                    var hasMatchingSplit = false
+                    for (split in splits) {
+                        if (split.isTransfer) continue
+                        val splitCat = if (!split.category.isNullOrEmpty()) split.category else txn.category
+                        if (splitCat == categoryName) {
+                            hasMatchingSplit = true
+                            matchedSplitAmt += split.amount
+                        }
+                    }
+                    if (hasMatchingSplit) {
+                        val isDeposit = txn.type == Enums.kTransactionTypeDeposit
+                        val signedAmt = if (isDeposit) kotlin.math.abs(matchedSplitAmt) else -kotlin.math.abs(matchedSplitAmt)
+                        netSubtotal += signedAmt
+                        items.add(
+                            PeriodTransactionItem(
+                                transaction = txn,
+                                categoryAmount = kotlin.math.abs(matchedSplitAmt),
+                                isDeposit = isDeposit,
+                                isSplit = true
+                            )
+                        )
+                    }
+                } else if (txn.category == categoryName) {
+                    val isDeposit = txn.type == Enums.kTransactionTypeDeposit
+                    val signedAmt = if (isDeposit) kotlin.math.abs(txn.amount) else -kotlin.math.abs(txn.amount)
+                    netSubtotal += signedAmt
+                    items.add(
+                        PeriodTransactionItem(
+                            transaction = txn,
+                            categoryAmount = kotlin.math.abs(txn.amount),
+                            isDeposit = isDeposit,
+                            isSplit = false
+                        )
+                    )
+                }
+            }
 
             sections.add(
                 PeriodSection(
                     periodLabel = pLabel,
                     fromDate = pStart,
                     toDate = pEnd,
-                    subtotal = subtotal,
-                    transactions = txns
+                    subtotal = netSubtotal,
+                    transactions = items
                 )
             )
         }

@@ -43,6 +43,7 @@ public class Prefs {
     public static final String BALANCEONDATE = "prefsaccountsviewoptionsasofdate";
     public static final String BALANCETYPE = "balanceType";
     public static final String BUDGETHIDEZEROSACTUALS = "budgetHideZeros"; // BUDGET PREFS hide if amount = 0 Type: boolean
+    public static final String CATEGORY_TYPE_INFERRED = "categoryTypeInferred"; // Whether one-time category type inference has run. Type: boolean
     public static final String BUDGETINCLUDETRANSFERS = "budgetIncludeTransfers"; // BUDGET PREFS incl both sides of xfer Type: boolean
     public static final String BUDGETINCLUDEUNBUDGETED = "budgetIncludeUnbudgeted"; // BUDGET PREFS incl unbudgeted cat in total Type: boolean
     public static final String BUDGETSHOWCENTS = "budgetShowCents"; // BUDGET PREFS show decimal in budget. Type: boolean

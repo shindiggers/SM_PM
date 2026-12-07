@@ -12,6 +12,7 @@ import android.util.Log;
 
 import com.example.smmoney.R;
 import com.example.smmoney.SMMoney;
+import com.example.smmoney.misc.Enums;
 import com.example.smmoney.misc.Prefs;
 import com.example.smmoney.records.CategoryClass;
 import com.example.smmoney.records.ClassNameClass;
@@ -583,6 +584,7 @@ public class Database {
         }
         if (db == null) {
             db = dbh.getWritableDatabase();
+            CategoryClass.inferCategoryTypesOnce();
         }
         return db;
     }
@@ -648,8 +650,11 @@ public class Database {
         if (CategoryClass.idForCategory(SMMoney.getAppContext().getString(R.string.DEFAULTCATEGORIES1)) <= 0) {
             int i2;
             int length = defaultCategories.length;
+            String salaryCat = SMMoney.getAppContext().getString(R.string.DEFAULTCATEGORIES16);
             for (i2 = 0; i2 < length; i2 += 1) {
-                CategoryClass.insertIntoDatabase(defaultCategories[i2]);
+                String catName = defaultCategories[i2];
+                int catType = catName.equalsIgnoreCase(salaryCat) ? Enums.kCategoryIncome : Enums.kCategoryExpense;
+                CategoryClass.insertIntoDatabase(catName, catType);
             }
             String[] defaultIDs = new String[5];
             defaultIDs[0] = SMMoney.getAppContext().getString(R.string.DEFAULTIDS1);
