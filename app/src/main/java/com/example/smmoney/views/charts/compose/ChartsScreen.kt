@@ -46,6 +46,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.example.smmoney.R
 import com.example.smmoney.SMMoney
 import com.example.smmoney.database.AccountDB
@@ -109,7 +111,11 @@ fun CreditCardSummaryList() {
     }
 
     if (summaries.isNotEmpty()) {
-        Text(stringResource(R.string.CHARTS_CREDITCARD_SUMMARY), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 16.dp))
+        Text(stringResource(
+            R.string.CHARTS_CREDITCARD_SUMMARY).uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             for (summary in summaries) {
                 CreditCardSummaryItem(summary)
@@ -123,9 +129,8 @@ fun CreditCardSummaryItem(summary: CreditCardCycleSummary) {
     var showFullCycleSpent by remember { mutableStateOf(false) }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
