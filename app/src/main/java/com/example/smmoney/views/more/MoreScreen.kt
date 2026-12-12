@@ -1,6 +1,11 @@
 package com.example.smmoney.views.more
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,23 +21,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Class
 import androidx.compose.material.icons.filled.DisplaySettings
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,11 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smmoney.R
+import com.example.smmoney.misc.Prefs
 import com.example.smmoney.prefs.CurrencyPrefsActivity
 import com.example.smmoney.prefs.DataTransfersPrefsActivity
 import com.example.smmoney.prefs.DisplayOptionsPrefsActivity
-import com.example.smmoney.prefs.MainPrefsActivity
-import com.example.smmoney.prefs.ManagedListsPrefsActivity
 import com.example.smmoney.prefs.NotificationPrefsActivity
 import com.example.smmoney.prefs.SecurityPrefsActivity
 import com.example.smmoney.views.lookups.LookupsListActivity
@@ -63,6 +77,7 @@ fun setMoreScreenContent(composeView: ComposeView) {
 @Composable
 fun MoreScreen() {
     val context = LocalContext.current
+    var showAboutDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -85,14 +100,6 @@ fun MoreScreen() {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                MoreActionRow(
-                    icon = Icons.Default.Settings,
-                    title = stringResource(R.string.PREFERENCES_TITLE),
-                    subtitle = "General preferences and application settings"
-                ) {
-                    context.startActivity(Intent(context, MainPrefsActivity::class.java))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 MoreActionRow(
                     icon = Icons.Default.DisplaySettings,
                     title = stringResource(R.string.PREFS_VIEWOPTIONS),
@@ -194,17 +201,115 @@ fun MoreScreen() {
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 MoreActionRow(
-                    icon = Icons.Default.Tune,
-                    title = stringResource(R.string.PREFS_MANAGEDLISTS),
-                    subtitle = "View and configure all managed lists"
+                    icon = Icons.Default.Numbers,
+                    title = stringResource(R.string.GENERAL_ID_TITLE),
+                    subtitle = "Manage check numbers and transaction IDs"
                 ) {
-                    context.startActivity(Intent(context, ManagedListsPrefsActivity::class.java))
+                    val intent = Intent(context, LookupsListActivity::class.java).apply {
+                        putExtra("type", 7) // ID Lookup
+                        putExtra("dontShowPass", "")
+                    }
+                    context.startActivity(intent)
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                var autoAddLookups by remember {
+                    mutableStateOf(Prefs.getBooleanPref(Prefs.AUTOADD_LOOKUPS, true))
+                }
+                MoreSwitchRow(
+                    icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                    title = stringResource(R.string.PREFERENCES_AUTOADD_TITLE),
+                    subtitle = "Automatically add new entries to lists during transaction editing",
+                    checked = autoAddLookups,
+                    onCheckedChange = { checked ->
+                        autoAddLookups = checked
+                        Prefs.setPref(Prefs.AUTOADD_LOOKUPS, checked)
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Group 4: Help & About
+        MoreSectionHeader(title = stringResource(R.string.PREFERENCES_HELP_TITLE))
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column {
+                MoreActionRow(
+                    icon = Icons.Default.Info,
+                    title = stringResource(R.string.PREFERENCES_ABOUT_TITLE),
+                    subtitle = "App version, build details, and copyright"
+                ) {
+                    showAboutDialog = true
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                MoreActionRow(
+                    icon = Icons.AutoMirrored.Filled.HelpOutline,
+                    title = stringResource(R.string.PREFERENCES_HELP_TITLE),
+                    subtitle = "Online user guide and support documentation"
+                ) {
+                    val browserIntent = Intent(Intent.ACTION_VIEW, "http://www.catamount.com/AndroidApps/PocketMoneyHelp/".toUri())
+                    try {
+                        context.startActivity(browserIntent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, "Browser not found.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                MoreActionRow(
+                    icon = Icons.Default.Refresh,
+                    title = stringResource(R.string.PREFERENCES_TIPS_TITLE),
+                    subtitle = "Reset all in-app help tips and hints"
+                ) {
+                    Prefs.resetHints()
+                    Toast.makeText(context, "Hints reset", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
     }
+
+    if (showAboutDialog) {
+        AboutDialog(onDismiss = { showAboutDialog = false })
+    }
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var versionName = "PocketMoney"
+    try {
+        val pInfo: PackageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        versionName = "PocketMoney v" + pInfo.versionName
+    } catch (_: PackageManager.NameNotFoundException) {
+    }
+
+    val translations = stringResource(R.string.PREFERENCES_ABOUT_TRANSLATION)
+    val copyright = "© Catamount Software\nhttp://www.catamount.com"
+    val fullMessage = buildString {
+        append(versionName)
+        append("\n\n")
+        append(copyright)
+        if (translations.isNotBlank()) {
+            append("\n\n")
+            append(translations)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.PREFERENCES_ABOUT_TITLE)) },
+        text = { Text(text = fullMessage) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.GENERAL_OK))
+            }
+        }
+    )
 }
 
 @Composable
@@ -259,3 +364,48 @@ private fun MoreActionRow(
         )
     }
 }
+
+@Suppress("SameParameterValue")
+@Composable
+private fun MoreSwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
