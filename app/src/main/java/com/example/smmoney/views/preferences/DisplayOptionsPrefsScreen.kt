@@ -497,6 +497,9 @@ fun DisplayOptionsPrefsScreen(
     if (showThemeRestartDialog) {
         AlertDialog(
             onDismissRequest = { showThemeRestartDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             title = { Text(text = stringResource(R.string.GENERAL_RELAUNCH_APP)) },
             text = { Text(text = stringResource(R.string.GENERAL_RELAUNCH_APP_THEME)) },
             confirmButton = {

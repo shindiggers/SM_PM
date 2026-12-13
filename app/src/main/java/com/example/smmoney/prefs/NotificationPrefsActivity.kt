@@ -2,10 +2,10 @@ package com.example.smmoney.prefs
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import com.example.smmoney.database.TransactionDB
 import com.example.smmoney.misc.PocketMoneyThemes
 import com.example.smmoney.notifications.NotificationWorkManagerHelper
+import com.example.smmoney.theme.SMMoneyTheme
 import com.example.smmoney.views.PocketMoneyActivity
 import com.example.smmoney.views.preferences.NotificationPrefsScreen
 
@@ -17,7 +17,7 @@ class NotificationPrefsActivity : PocketMoneyActivity() {
         supportActionBar?.hide()
 
         setContent {
-            MaterialTheme {
+            SMMoneyTheme {
                 NotificationPrefsScreen(
                     onBack = { finish() }
                 )

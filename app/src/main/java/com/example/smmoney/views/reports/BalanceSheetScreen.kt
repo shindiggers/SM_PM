@@ -51,11 +51,12 @@ import androidx.compose.ui.unit.sp
 import com.example.smmoney.misc.CalExt
 import com.example.smmoney.misc.CurrencyExt
 import com.example.smmoney.misc.Prefs
+import com.example.smmoney.theme.SMMoneyTheme
 import java.util.GregorianCalendar
 
 fun setBalanceSheetScreenContent(composeView: ComposeView, onBack: () -> Unit) {
     composeView.setContent {
-        MaterialTheme {
+        SMMoneyTheme {
             BalanceSheetScreen(onBack = onBack)
         }
     }
@@ -233,8 +234,9 @@ private fun NetWorthSummaryCard(data: BalanceSheetReportData, currency: String) 
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -258,7 +260,7 @@ private fun NetWorthSummaryCard(data: BalanceSheetReportData, currency: String) 
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -305,14 +307,15 @@ private fun BalanceSheetSectionView(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
             // Header Row (Clickable to collapse/expand)
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(

@@ -47,6 +47,7 @@ import com.example.smmoney.R
 import com.example.smmoney.misc.PMGlobal
 import com.example.smmoney.records.FilterClass
 import com.example.smmoney.views.charts.compose.CashFlowChart
+import com.example.smmoney.theme.SMMoneyTheme
 import com.example.smmoney.views.charts.compose.CreditCardSummaryList
 import com.example.smmoney.views.charts.compose.NetWorthChart
 
@@ -56,7 +57,7 @@ fun setReportsHubScreenContent(
     onOpenSurplusDeficit: () -> Unit
 ) {
     composeView.setContent {
-        MaterialTheme {
+        SMMoneyTheme {
             ReportsHubScreen(
                 onOpenBalanceSheet = onOpenBalanceSheet,
                 onOpenSurplusDeficit = onOpenSurplusDeficit
@@ -72,50 +73,55 @@ fun ReportsHubScreen(
 ) {
     val context = LocalContext.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp, top = 20.dp)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Text(
-            text = stringResource(R.string.GENERAL_REPORTS),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 20.dp, start = 4.dp)
-        )
-
-        // Section 1: Financial Statements
-        ReportsSectionHeader(title = "Financial Statements")
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ),
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp, top = 20.dp)
         ) {
-            Column {
-                ReportStatementActionRow(
-                    icon = Icons.Default.AccountBalance,
-                    title = "Personal Balance Sheet",
-                    subtitle = "Comparative statement of assets, liabilities, and net worth",
-                    badge = "Comparative",
-                    badgeColor = MaterialTheme.colorScheme.primaryContainer,
-                    badgeTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = onOpenBalanceSheet
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                ReportStatementActionRow(
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    title = "Income & Expense Statement",
-                    subtitle = "Surplus/deficit, savings rate, and category trend sparklines",
-                    badge = "P&L",
-                    badgeColor = MaterialTheme.colorScheme.secondaryContainer,
-                    badgeTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    onClick = onOpenSurplusDeficit
-                )
+            Text(
+                text = stringResource(R.string.GENERAL_REPORTS),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(bottom = 20.dp, start = 4.dp)
+            )
+
+            // Section 1: Financial Statements
+            ReportsSectionHeader(title = "Financial Statements")
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    ReportStatementActionRow(
+                        icon = Icons.Default.AccountBalance,
+                        title = "Personal Balance Sheet",
+                        subtitle = "Comparative statement of assets, liabilities, and net worth",
+                        badge = "Comparative",
+                        badgeColor = MaterialTheme.colorScheme.primaryContainer,
+                        badgeTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = onOpenBalanceSheet
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ReportStatementActionRow(
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        title = "Income & Expense Statement",
+                        subtitle = "Surplus/deficit, savings rate, and category trend sparklines",
+                        badge = "P&L",
+                        badgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                        badgeTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = onOpenSurplusDeficit
+                    )
+                }
             }
-        }
 
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -200,6 +206,7 @@ fun ReportsHubScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 
@@ -293,8 +300,9 @@ private fun ReportMiniCard(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .clickable(onClick = onClick)
     ) {

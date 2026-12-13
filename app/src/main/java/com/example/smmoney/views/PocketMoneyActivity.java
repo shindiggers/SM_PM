@@ -38,10 +38,7 @@ public abstract class PocketMoneyActivity extends AppCompatActivity {
         setTheme(PocketMoneyThemes.currentAppTheme());
         super.onCreate(savedInstanceState);
         
-        // Ensure status bar icons match light/dark theme
-        androidx.core.view.WindowInsetsControllerCompat insetsController =
-                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        insetsController.setAppearanceLightStatusBars(!PocketMoneyThemes.isDarkTheme());
+        applySystemBarTheme();
 
         setResult(0);
         String dontShowPass = null;
@@ -73,6 +70,7 @@ public abstract class PocketMoneyActivity extends AppCompatActivity {
 
     protected void onResume() {
         super.onResume();
+        applySystemBarTheme();
         if (this.showPasswordScreen) {
             // Don't reset showPasswordScreen until we actually launch successfully
             if (Prefs.hasPassword()) {
@@ -139,5 +137,25 @@ public abstract class PocketMoneyActivity extends AppCompatActivity {
             startActivity(new Intent(this, PasswordActivity.class));
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @SuppressWarnings("deprecation")
+    protected void applySystemBarTheme() {
+        boolean isDark = PocketMoneyThemes.isDarkTheme();
+
+        // On Android 15+ (API 35+), edge-to-edge is default and setStatusBarColor/setNavigationBarColor
+        // are deprecated. Only set explicit bar colors on older platform versions.
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            int statusBarColor = isDark ? 0xFF121212 : PocketMoneyThemes.actionBarColor();
+            int navBarColor = isDark ? 0xFF121212 : PocketMoneyThemes.bottomNavBackgroundColor();
+            getWindow().setStatusBarColor(statusBarColor);
+            getWindow().setNavigationBarColor(navBarColor);
+        }
+
+        // WindowInsetsControllerCompat is the modern, non-deprecated Jetpack API across all versions
+        androidx.core.view.WindowInsetsControllerCompat insetsController =
+                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        insetsController.setAppearanceLightStatusBars(!isDark);
+        insetsController.setAppearanceLightNavigationBars(!isDark);
     }
 }

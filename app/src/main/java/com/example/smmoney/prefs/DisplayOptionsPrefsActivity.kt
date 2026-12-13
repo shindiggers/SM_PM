@@ -2,8 +2,8 @@ package com.example.smmoney.prefs
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import com.example.smmoney.misc.PocketMoneyThemes
+import com.example.smmoney.theme.SMMoneyTheme
 import com.example.smmoney.views.PocketMoneyActivity
 import com.example.smmoney.views.preferences.DisplayOptionsPrefsScreen
 
@@ -15,7 +15,7 @@ class DisplayOptionsPrefsActivity : PocketMoneyActivity() {
         supportActionBar?.hide()
 
         setContent {
-            MaterialTheme {
+            SMMoneyTheme {
                 DisplayOptionsPrefsScreen(
                     onBack = { finish() }
                 )

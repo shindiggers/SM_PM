@@ -40,6 +40,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,11 +65,12 @@ import com.example.smmoney.prefs.DataTransfersPrefsActivity
 import com.example.smmoney.prefs.DisplayOptionsPrefsActivity
 import com.example.smmoney.prefs.NotificationPrefsActivity
 import com.example.smmoney.prefs.SecurityPrefsActivity
+import com.example.smmoney.theme.SMMoneyTheme
 import com.example.smmoney.views.lookups.LookupsListActivity
 
 fun setMoreScreenContent(composeView: ComposeView) {
     composeView.setContent {
-        MaterialTheme {
+        SMMoneyTheme {
             MoreScreen()
         }
     }
@@ -79,198 +81,207 @@ fun MoreScreen() {
     val context = LocalContext.current
     var showAboutDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 20.dp)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Text(
-            text = stringResource(R.string.GENERAL_MORE),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 20.dp, start = 4.dp)
-        )
-
-        // Group 1: Preferences & Settings
-        MoreSectionHeader(title = stringResource(R.string.PREFERENCES_TITLE))
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
-            Column {
-                MoreActionRow(
-                    icon = Icons.Default.DisplaySettings,
-                    title = stringResource(R.string.PREFS_VIEWOPTIONS),
-                    subtitle = "Theme, fonts, and register display options"
-                ) {
-                    context.startActivity(Intent(context, DisplayOptionsPrefsActivity::class.java))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.MonetizationOn,
-                    title = stringResource(R.string.ACCOUNT_CURRENCY_LABEL),
-                    subtitle = "Default currency, symbols, and formatting"
-                ) {
-                    context.startActivity(Intent(context, CurrencyPrefsActivity::class.java))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.Security,
-                    title = stringResource(R.string.PREFS_SECURITY),
-                    subtitle = "PIN protection, biometric unlock, and security delay"
-                ) {
-                    context.startActivity(Intent(context, SecurityPrefsActivity::class.java))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.Notifications,
-                    title = stringResource(R.string.PREFERENCES_NOTIFICATIONS_TITLE),
-                    subtitle = "Repeating transaction reminders and notifications"
-                ) {
-                    context.startActivity(Intent(context, NotificationPrefsActivity::class.java))
+            Text(
+                text = stringResource(R.string.GENERAL_MORE),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(bottom = 20.dp, start = 4.dp)
+            )
+
+            // Group 1: Preferences & Settings
+            MoreSectionHeader(title = stringResource(R.string.PREFERENCES_TITLE))
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    MoreActionRow(
+                        icon = Icons.Default.DisplaySettings,
+                        title = stringResource(R.string.PREFS_VIEWOPTIONS),
+                        subtitle = "Theme, fonts, and register display options"
+                    ) {
+                        context.startActivity(Intent(context, DisplayOptionsPrefsActivity::class.java))
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.MonetizationOn,
+                        title = stringResource(R.string.ACCOUNT_CURRENCY_LABEL),
+                        subtitle = "Default currency, symbols, and formatting"
+                    ) {
+                        context.startActivity(Intent(context, CurrencyPrefsActivity::class.java))
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.Security,
+                        title = stringResource(R.string.PREFS_SECURITY),
+                        subtitle = "PIN protection, biometric unlock, and security delay"
+                    ) {
+                        context.startActivity(Intent(context, SecurityPrefsActivity::class.java))
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.Notifications,
+                        title = stringResource(R.string.PREFERENCES_NOTIFICATIONS_TITLE),
+                        subtitle = "Repeating transaction reminders and notifications"
+                    ) {
+                        context.startActivity(Intent(context, NotificationPrefsActivity::class.java))
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-        // Group 2: Data Transfers & Sync
-        MoreSectionHeader(title = stringResource(R.string.PREFS_DATATRANFER))
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column {
-                MoreActionRow(
-                    icon = Icons.Default.SwapHoriz,
-                    title = stringResource(R.string.TOOLS_FILETRANSFERS),
-                    subtitle = "Import and export QIF, CSV, OFX data"
-                ) {
-                    context.startActivity(Intent(context, DataTransfersPrefsActivity::class.java))
+            // Group 2: Data Transfers & Sync
+            MoreSectionHeader(title = stringResource(R.string.PREFS_DATATRANFER))
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    MoreActionRow(
+                        icon = Icons.Default.SwapHoriz,
+                        title = stringResource(R.string.TOOLS_FILETRANSFERS),
+                        subtitle = "Import and export QIF, CSV, OFX data"
+                    ) {
+                        context.startActivity(Intent(context, DataTransfersPrefsActivity::class.java))
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-        // Group 3: Managed Lists
-        MoreSectionHeader(title = stringResource(R.string.PREFS_MANAGEDLISTS))
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column {
-                MoreActionRow(
-                    icon = Icons.Default.Category,
-                    title = stringResource(R.string.GENERAL_CATEGORY_TITLE),
-                    subtitle = "Manage income and expense categories"
-                ) {
-                    val intent = Intent(context, LookupsListActivity::class.java).apply {
-                        putExtra("type", 5) // Category ID
-                        putExtra("dontShowPass", "")
+            // Group 3: Managed Lists
+            MoreSectionHeader(title = stringResource(R.string.PREFS_MANAGEDLISTS))
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    MoreActionRow(
+                        icon = Icons.Default.Category,
+                        title = stringResource(R.string.GENERAL_CATEGORY_TITLE),
+                        subtitle = "Manage income and expense categories"
+                    ) {
+                        val intent = Intent(context, LookupsListActivity::class.java).apply {
+                            putExtra("type", 5) // Category ID
+                            putExtra("dontShowPass", "")
+                        }
+                        context.startActivity(intent)
                     }
-                    context.startActivity(intent)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.People,
-                    title = stringResource(R.string.GENERAL_PAYEE_TITLE),
-                    subtitle = "Manage payees and default assignments"
-                ) {
-                    val intent = Intent(context, LookupsListActivity::class.java).apply {
-                        putExtra("type", 4) // Payee ID
-                        putExtra("dontShowPass", "")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.People,
+                        title = stringResource(R.string.GENERAL_PAYEE_TITLE),
+                        subtitle = "Manage payees and default assignments"
+                    ) {
+                        val intent = Intent(context, LookupsListActivity::class.java).apply {
+                            putExtra("type", 4) // Payee ID
+                            putExtra("dontShowPass", "")
+                        }
+                        context.startActivity(intent)
                     }
-                    context.startActivity(intent)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.Class,
-                    title = stringResource(R.string.GENERAL_CLASSES),
-                    subtitle = "Manage classes and project tags"
-                ) {
-                    val intent = Intent(context, LookupsListActivity::class.java).apply {
-                        putExtra("type", 6) // Class ID
-                        putExtra("dontShowPass", "")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.Class,
+                        title = stringResource(R.string.GENERAL_CLASSES),
+                        subtitle = "Manage classes and project tags"
+                    ) {
+                        val intent = Intent(context, LookupsListActivity::class.java).apply {
+                            putExtra("type", 6) // Class ID
+                            putExtra("dontShowPass", "")
+                        }
+                        context.startActivity(intent)
                     }
-                    context.startActivity(intent)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.Numbers,
-                    title = stringResource(R.string.GENERAL_ID_TITLE),
-                    subtitle = "Manage check numbers and transaction IDs"
-                ) {
-                    val intent = Intent(context, LookupsListActivity::class.java).apply {
-                        putExtra("type", 7) // ID Lookup
-                        putExtra("dontShowPass", "")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.Numbers,
+                        title = stringResource(R.string.GENERAL_ID_TITLE),
+                        subtitle = "Manage check numbers and transaction IDs"
+                    ) {
+                        val intent = Intent(context, LookupsListActivity::class.java).apply {
+                            putExtra("type", 7) // ID Lookup
+                            putExtra("dontShowPass", "")
+                        }
+                        context.startActivity(intent)
                     }
-                    context.startActivity(intent)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                var autoAddLookups by remember {
-                    mutableStateOf(Prefs.getBooleanPref(Prefs.AUTOADD_LOOKUPS, true))
-                }
-                MoreSwitchRow(
-                    icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                    title = stringResource(R.string.PREFERENCES_AUTOADD_TITLE),
-                    subtitle = "Automatically add new entries to lists during transaction editing",
-                    checked = autoAddLookups,
-                    onCheckedChange = { checked ->
-                        autoAddLookups = checked
-                        Prefs.setPref(Prefs.AUTOADD_LOOKUPS, checked)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    var autoAddLookups by remember {
+                        mutableStateOf(Prefs.getBooleanPref(Prefs.AUTOADD_LOOKUPS, true))
                     }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Group 4: Help & About
-        MoreSectionHeader(title = stringResource(R.string.PREFERENCES_HELP_TITLE))
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column {
-                MoreActionRow(
-                    icon = Icons.Default.Info,
-                    title = stringResource(R.string.PREFERENCES_ABOUT_TITLE),
-                    subtitle = "App version, build details, and copyright"
-                ) {
-                    showAboutDialog = true
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.AutoMirrored.Filled.HelpOutline,
-                    title = stringResource(R.string.PREFERENCES_HELP_TITLE),
-                    subtitle = "Online user guide and support documentation"
-                ) {
-                    val browserIntent = Intent(Intent.ACTION_VIEW, "http://www.catamount.com/AndroidApps/PocketMoneyHelp/".toUri())
-                    try {
-                        context.startActivity(browserIntent)
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "Browser not found.", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MoreActionRow(
-                    icon = Icons.Default.Refresh,
-                    title = stringResource(R.string.PREFERENCES_TIPS_TITLE),
-                    subtitle = "Reset all in-app help tips and hints"
-                ) {
-                    Prefs.resetHints()
-                    Toast.makeText(context, "Hints reset", Toast.LENGTH_SHORT).show()
+                    MoreSwitchRow(
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        title = stringResource(R.string.PREFERENCES_AUTOADD_TITLE),
+                        subtitle = "Automatically add new entries to lists during transaction editing",
+                        checked = autoAddLookups,
+                        onCheckedChange = { checked ->
+                            autoAddLookups = checked
+                            Prefs.setPref(Prefs.AUTOADD_LOOKUPS, checked)
+                        }
+                    )
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Group 4: Help & About
+            MoreSectionHeader(title = stringResource(R.string.PREFERENCES_HELP_TITLE))
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    MoreActionRow(
+                        icon = Icons.Default.Info,
+                        title = stringResource(R.string.PREFERENCES_ABOUT_TITLE),
+                        subtitle = "App version, build details, and copyright"
+                    ) {
+                        showAboutDialog = true
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.AutoMirrored.Filled.HelpOutline,
+                        title = stringResource(R.string.PREFERENCES_HELP_TITLE),
+                        subtitle = "Online user guide and support documentation"
+                    ) {
+                        val browserIntent = Intent(Intent.ACTION_VIEW, "http://www.catamount.com/AndroidApps/PocketMoneyHelp/".toUri())
+                        try {
+                            context.startActivity(browserIntent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, "Browser not found.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    MoreActionRow(
+                        icon = Icons.Default.Refresh,
+                        title = stringResource(R.string.PREFERENCES_TIPS_TITLE),
+                        subtitle = "Reset all in-app help tips and hints"
+                    ) {
+                        Prefs.resetHints()
+                        Toast.makeText(context, "Hints reset", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 
     if (showAboutDialog) {
