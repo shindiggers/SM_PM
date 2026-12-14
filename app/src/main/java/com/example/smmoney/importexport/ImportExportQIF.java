@@ -31,6 +31,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.text.DecimalFormat;
@@ -118,9 +119,15 @@ public class ImportExportQIF {
     private void updateProgressBar() {
         if (this.numberOfLines > 50 && (this.currentLine * 100) / this.numberOfLines != this.oldNumber) {
             this.oldNumber = (this.currentLine * 100) / this.numberOfLines;
-            Handler h = ((HandlerActivity) this.context).getHandler();
-            h.sendMessage(Message.obtain(h, 4, (this.currentLine * 100) / this.numberOfLines, 0));
+            if (this.context instanceof HandlerActivity) {
+                Handler h = ((HandlerActivity) this.context).getHandler();
+                h.sendMessage(Message.obtain(h, 4, (this.currentLine * 100) / this.numberOfLines, 0));
+            }
         }
+    }
+
+    public void importIntoDatabase() {
+        importIntoDatabase(this.context instanceof HandlerActivity ? (HandlerActivity) this.context : null);
     }
 
     @SuppressWarnings("resource")
@@ -665,7 +672,21 @@ public class ImportExportQIF {
         } catch (IllegalStateException e) {
             Log.e(SMMoney.TAG, "ImportExportQIF: IllegalStateException in displayError", e);
         }
-        ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        if (this.context instanceof HandlerActivity) {
+            ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        }
+    }
+
+    public void exportToStream(OutputStream outputStream, ArrayList<TransactionClass> transactions) throws IOException {
+        String data = generateData(transactions);
+        String encodingStr = Prefs.getStringPref(Prefs.ENCODING);
+        if (encodingStr.isEmpty()) {
+            encodingStr = "UTF-8";
+        }
+        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, encodingStr))) {
+            writer.write(data);
+            writer.flush();
+        }
     }
 
     // Suppress warning: Boolean return value might be useful for unit tests or downstream consumers in the future
@@ -678,7 +699,9 @@ public class ImportExportQIF {
         
         try (BufferedWriter QIFWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(filePath), encodingStr))) {
             QIFWriter.write(QIFData);
-            ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+            if (this.context instanceof HandlerActivity) {
+                ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+            }
             return true;
         } catch (IOException e) {
             Log.v("Export writing error", e.toString());
@@ -728,7 +751,9 @@ public class ImportExportQIF {
         try (BufferedWriter qifWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(filePath), encodingStr))) {
             qifWriter.write(QIFData);
             if (!Prefs.getBooleanPref(Prefs.QIF_EXPORT_SEPERATELY)) {
-                ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + (this.QIFPath == null ? fileName : filePath) + "' placed in Download/PocketMoneyBackup"), 500);
+                if (this.context instanceof HandlerActivity) {
+                    ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + (this.QIFPath == null ? fileName : filePath) + "' placed in Download/PocketMoneyBackup"), 500);
+                }
             }
             return true;
         } catch (IOException e) {

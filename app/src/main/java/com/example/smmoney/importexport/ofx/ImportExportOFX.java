@@ -179,6 +179,18 @@ public class ImportExportOFX {
         }
     }
 
+    public void exportToStream(java.io.OutputStream outputStream, List<TransactionClass> transactions) throws IOException {
+        String data = this.generateData(transactions);
+        String ofxEncoding = Prefs.getStringPref("prefsdatatransfersfileencoding");
+        if (ofxEncoding.isEmpty()) {
+            ofxEncoding = "US-ASCII";
+        }
+        try (BufferedWriter bufferedWriter = new BufferedWriter(new OutputStreamWriter(outputStream, ofxEncoding))) {
+            bufferedWriter.write(data);
+            bufferedWriter.flush();
+        }
+    }
+
     private String generateData(List<TransactionClass> transactions) {
         if (transactions != null && !transactions.isEmpty()) {
             OFXClass exportOfx = new OFXClass();

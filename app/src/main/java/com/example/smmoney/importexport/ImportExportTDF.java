@@ -95,10 +95,16 @@ public class ImportExportTDF {
     }
 
     // Suppress resource warning: SQLiteDatabase is an app-wide singleton managed by Database helper and should not be closed here
+    public void importIntoDatabase() {
+        importIntoDatabase(this.context instanceof HandlerActivity ? (HandlerActivity) this.context : null);
+    }
+
     @SuppressWarnings("resource")
     public void importIntoDatabase(HandlerActivity act) {
         if (this.lines.isEmpty()) {
-            act.getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "Import Complete"));
+            if (act != null) {
+                act.getHandler().sendMessage(Message.obtain(act.getHandler(), 5, "Import Complete"));
+            }
             return;
         }
         String line = this.lines.get(this.currentLine);
@@ -459,12 +465,26 @@ public class ImportExportTDF {
         try (BufferedWriter tdfWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(filePath), encodingStr))) {
             tdfWriter.write(TDFData);
             tdfWriter.flush();
-            ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"));
+            if (this.context instanceof HandlerActivity) {
+                ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"));
+            }
             return true;
         } catch (IOException e) {
             Log.e(SMMoney.TAG, "ImportExportTDF: Export writing error", e);
             displayError(e.toString());
             return false;
+        }
+    }
+
+    public void exportToStream(java.io.OutputStream outputStream, ArrayList<TransactionClass> transactions) throws IOException {
+        String data = generateData(transactions);
+        String encodingStr = Prefs.getStringPref(Prefs.ENCODING);
+        if (encodingStr.isEmpty()) {
+            encodingStr = "UTF-8";
+        }
+        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, encodingStr))) {
+            writer.write(data);
+            writer.flush();
         }
     }
 
@@ -483,7 +503,9 @@ public class ImportExportTDF {
         try (BufferedWriter tdfWriter = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(filePath), encodingStr))) {
             tdfWriter.write(TDFData);
             tdfWriter.flush();
-            ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+            if (this.context instanceof HandlerActivity) {
+                ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+            }
             return true;
         } catch (IOException e) {
             Log.e(SMMoney.TAG, "ImportExportTDF: Export writing error", e);
@@ -500,7 +522,9 @@ public class ImportExportTDF {
         } catch (IllegalStateException e) {
             Log.e(SMMoney.TAG, "ImportExportTDF: IllegalStateException in displayError", e);
         }
-        ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        if (this.context instanceof HandlerActivity) {
+            ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        }
     }
 }
 

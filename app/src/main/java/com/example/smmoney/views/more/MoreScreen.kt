@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.sp
 import com.example.smmoney.R
 import com.example.smmoney.misc.Prefs
 import com.example.smmoney.prefs.CurrencyPrefsActivity
-import com.example.smmoney.prefs.DataTransfersPrefsActivity
 import com.example.smmoney.prefs.DisplayOptionsPrefsActivity
 import com.example.smmoney.prefs.NotificationPrefsActivity
 import com.example.smmoney.prefs.SecurityPrefsActivity
@@ -155,9 +154,9 @@ fun MoreScreen() {
                     MoreActionRow(
                         icon = Icons.Default.SwapHoriz,
                         title = stringResource(R.string.TOOLS_FILETRANSFERS),
-                        subtitle = "Import and export QIF, CSV, OFX data"
+                        subtitle = "Import, export, backup, and restore data"
                     ) {
-                        context.startActivity(Intent(context, DataTransfersPrefsActivity::class.java))
+                        context.startActivity(Intent(context, com.example.smmoney.views.datatransfers.DataTransfersActivity::class.java))
                     }
                 }
             }

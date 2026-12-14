@@ -84,6 +84,9 @@
             android:configChanges="orientation"
             android:finishOnTaskLaunch="true" />
         <activity
+            android:name="com.example.smmoney.views.datatransfers.DataTransfersActivity"
+            android:configChanges="orientation" />
+        <activity
             android:name="com.example.smmoney.prefs.DataTransfersPrefsActivity"
             android:configChanges="orientation"
             android:finishOnTaskLaunch="true" />

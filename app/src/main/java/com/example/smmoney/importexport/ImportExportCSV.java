@@ -30,6 +30,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.text.DecimalFormat;
@@ -89,15 +90,23 @@ public class ImportExportCSV {
     private void updateProgressBar() {
         if (this.numberOfLines > 30 && (this.currentLine * 100) / this.numberOfLines != this.oldNumber) {
             this.oldNumber = (this.currentLine * 100) / this.numberOfLines;
-            ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 4, (this.currentLine * 100) / this.numberOfLines, 0));
+            if (this.context instanceof HandlerActivity) {
+                ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 4, (this.currentLine * 100) / this.numberOfLines, 0));
+            }
         }
+    }
+
+    public void importIntoDatabase() {
+        importIntoDatabase(this.context instanceof HandlerActivity ? (HandlerActivity) this.context : null);
     }
 
     // Suppress resource warning: SQLiteDatabase is an app-wide singleton managed by Database helper and should not be closed here
     @SuppressWarnings("resource")
     public void importIntoDatabase(HandlerActivity act) {
         if (this.lines.isEmpty()) {
-            act.getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "Import Complete"));
+            if (act != null) {
+                act.getHandler().sendMessage(Message.obtain(act.getHandler(), 5, "Import Complete"));
+            }
             return;
         }
         String line = this.lines.get(this.currentLine);
@@ -505,7 +514,9 @@ public class ImportExportCSV {
             try {
                 csvWriter.write(CSVData);
                 csvWriter.close();
-                ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"));
+                if (this.context instanceof HandlerActivity) {
+                    ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"));
+                }
                 return true;
             } catch (IOException e) {
                 Log.v("Export writing error", e.toString());
@@ -530,16 +541,22 @@ public class ImportExportCSV {
             this.currentLine++;
             updateProgressBar();
             String CSVData = "";
-            for (SplitsClass split : transactionClass.getSplits()) {
-                if (this.filter != null && this.filter.isValidSplit(split)) {
-                    StringBuilder stringBuilder = new StringBuilder("\"" + CSVData + escapeDoubleQuote(transactionClass.getAccount()) + "\",\"" + escapeDoubleQuote(Prefs.getBooleanPref(Prefs.SHOWTIME) ? CalExt.descriptionWithDateTime(transactionClass.getDate()) : CalExt.descriptionWithShortDate(transactionClass.getDate())) + "\",\"" + escapeDoubleQuote(transactionClass.getCheckNumber()) + "\",\"" + escapeDoubleQuote(split.isTransfer() ? "<" + split.getTransferToAccount() + ">" : transactionClass.getPayee()) + "\",\"" + escapeDoubleQuote(split.getCategory()) + "\",\"" + escapeDoubleQuote(split.getClassName()) + "\",\"" + escapeDoubleQuote(split.getMemo()) + "\",\"" + escapeDoubleQuote(CurrencyExt.amountAsString(split.getAmount())) + "\",\"" + (transactionClass.getCleared() ? "*" : "") + "\",\"" + escapeDoubleQuote(split.getCurrencyCode()) + "\",\"");
-                    if (multipleCurrencies) {
-                        exchangeRateAsString = CurrencyExt.exchangeRateAsString(split.getXrate());
-                    } else {
-                        exchangeRateAsString = "1.0";
+            ArrayList<SplitsClass> splits = transactionClass.getSplits();
+            if (splits != null && !splits.isEmpty()) {
+                for (SplitsClass split : splits) {
+                    if (this.filter == null || this.filter.isValidSplit(split)) {
+                        StringBuilder stringBuilder = new StringBuilder("\"" + CSVData + escapeDoubleQuote(transactionClass.getAccount()) + "\",\"" + escapeDoubleQuote(Prefs.getBooleanPref(Prefs.SHOWTIME) ? CalExt.descriptionWithDateTime(transactionClass.getDate()) : CalExt.descriptionWithShortDate(transactionClass.getDate())) + "\",\"" + escapeDoubleQuote(transactionClass.getCheckNumber()) + "\",\"" + escapeDoubleQuote(split.isTransfer() ? "<" + split.getTransferToAccount() + ">" : transactionClass.getPayee()) + "\",\"" + escapeDoubleQuote(split.getCategory()) + "\",\"" + escapeDoubleQuote(split.getClassName()) + "\",\"" + escapeDoubleQuote(split.getMemo()) + "\",\"" + escapeDoubleQuote(CurrencyExt.amountAsString(split.getAmount())) + "\",\"" + (transactionClass.getCleared() ? "*" : "") + "\",\"" + escapeDoubleQuote(split.getCurrencyCode()) + "\",\"");
+                        if (multipleCurrencies) {
+                            exchangeRateAsString = CurrencyExt.exchangeRateAsString(split.getXrate());
+                        } else {
+                            exchangeRateAsString = "1.0";
+                        }
+                        CSVData = stringBuilder.append(escapeDoubleQuote(exchangeRateAsString)).append("\"\n").toString();
                     }
-                    CSVData = stringBuilder.append(escapeDoubleQuote(exchangeRateAsString)).append("\"\n").toString();
                 }
+            } else {
+                // Transaction without separate splits
+                CSVData = "\"" + CSVData + escapeDoubleQuote(transactionClass.getAccount()) + "\",\"" + escapeDoubleQuote(Prefs.getBooleanPref(Prefs.SHOWTIME) ? CalExt.descriptionWithDateTime(transactionClass.getDate()) : CalExt.descriptionWithShortDate(transactionClass.getDate())) + "\",\"" + escapeDoubleQuote(transactionClass.getCheckNumber()) + "\",\"" + escapeDoubleQuote(transactionClass.getPayee()) + "\",\"" + escapeDoubleQuote(transactionClass.getCategory()) + "\",\"" + escapeDoubleQuote(transactionClass.getClassName()) + "\",\"" + escapeDoubleQuote(transactionClass.getMemo()) + "\",\"" + escapeDoubleQuote(CurrencyExt.amountAsString(transactionClass.getAmount())) + "\",\"" + (transactionClass.getCleared() ? "*" : "") + "\",\"" + escapeDoubleQuote(transactionClass.getCurrencyCode()) + "\",\"1.0\"\n";
             }
             returnStr.append(CSVData);
         }
@@ -554,7 +571,21 @@ public class ImportExportCSV {
         } catch (IllegalStateException e) {
             Log.e(SMMoney.TAG, "IllegalStateException in displayError", e);
         }
-        ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        if (this.context instanceof HandlerActivity) {
+            ((HandlerActivity) this.context).getHandler().sendMessage(Message.obtain(((HandlerActivity) this.context).getHandler(), 6, msg));
+        }
+    }
+
+    public void exportToStream(OutputStream outputStream, ArrayList<TransactionClass> transactions) throws IOException {
+        String data = generateData(transactions);
+        String encodingStr = Prefs.getStringPref(Prefs.ENCODING);
+        if (encodingStr.isEmpty()) {
+            encodingStr = "UTF-8";
+        }
+        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, encodingStr))) {
+            writer.write(data);
+            writer.flush();
+        }
     }
 
     // Suppress warning: keeping boolean return value for interface consistency across exporters and caller error checking
@@ -572,7 +603,9 @@ public class ImportExportCSV {
             try {
                 csvWriter.write(CSVData);
                 csvWriter.close();
-                ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+                if (this.context instanceof HandlerActivity) {
+                    ((HandlerActivity) this.context).getHandler().sendMessageDelayed(Message.obtain(((HandlerActivity) this.context).getHandler(), 5, "File '" + fileName + "' placed in Download/PocketMoneyBackup"), 500);
+                }
                 return true;
             } catch (IOException e) {
                 Log.v("Export writing error", e.toString());

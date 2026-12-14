@@ -76,7 +76,7 @@ public class Database {
     private static final int DATABASE_VERSION_7 = 7;
     private static final int DATABASE_VERSION_8 = 8;
     private static final int DATABASE_VERSION_9 = 9;
-    private static final int DATABASE_VERSION_CURRENT = DATABASE_VERSION_37;
+    public static final int DATABASE_VERSION_CURRENT = DATABASE_VERSION_37;
     public static final String EXCHANGERATES_TABLE_NAME = "exchangeRates";
     public static final String FILTERS_TABLE_NAME = "filters";
     public static final String IDS_TABLE_NAME = "ids";
