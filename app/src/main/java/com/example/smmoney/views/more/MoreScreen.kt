@@ -65,7 +65,8 @@ import com.example.smmoney.prefs.DisplayOptionsPrefsActivity
 import com.example.smmoney.prefs.NotificationPrefsActivity
 import com.example.smmoney.prefs.SecurityPrefsActivity
 import com.example.smmoney.theme.SMMoneyTheme
-import com.example.smmoney.views.lookups.LookupsListActivity
+import com.example.smmoney.views.lookups.LookupType
+import com.example.smmoney.views.lookups.ManagedListActivity
 
 fun setMoreScreenContent(composeView: ComposeView) {
     composeView.setContent {
@@ -177,9 +178,8 @@ fun MoreScreen() {
                         title = stringResource(R.string.GENERAL_CATEGORY_TITLE),
                         subtitle = "Manage income and expense categories"
                     ) {
-                        val intent = Intent(context, LookupsListActivity::class.java).apply {
-                            putExtra("type", 5) // Category ID
-                            putExtra("dontShowPass", "")
+                        val intent = Intent(context, ManagedListActivity::class.java).apply {
+                            putExtra("type", LookupType.CATEGORY.id)
                         }
                         context.startActivity(intent)
                     }
@@ -189,9 +189,8 @@ fun MoreScreen() {
                         title = stringResource(R.string.GENERAL_PAYEE_TITLE),
                         subtitle = "Manage payees and default assignments"
                     ) {
-                        val intent = Intent(context, LookupsListActivity::class.java).apply {
-                            putExtra("type", 4) // Payee ID
-                            putExtra("dontShowPass", "")
+                        val intent = Intent(context, ManagedListActivity::class.java).apply {
+                            putExtra("type", LookupType.PAYEE.id)
                         }
                         context.startActivity(intent)
                     }
@@ -201,9 +200,8 @@ fun MoreScreen() {
                         title = stringResource(R.string.GENERAL_CLASSES),
                         subtitle = "Manage classes and project tags"
                     ) {
-                        val intent = Intent(context, LookupsListActivity::class.java).apply {
-                            putExtra("type", 6) // Class ID
-                            putExtra("dontShowPass", "")
+                        val intent = Intent(context, ManagedListActivity::class.java).apply {
+                            putExtra("type", LookupType.CLASS.id)
                         }
                         context.startActivity(intent)
                     }
@@ -213,9 +211,8 @@ fun MoreScreen() {
                         title = stringResource(R.string.GENERAL_ID_TITLE),
                         subtitle = "Manage check numbers and transaction IDs"
                     ) {
-                        val intent = Intent(context, LookupsListActivity::class.java).apply {
-                            putExtra("type", 7) // ID Lookup
-                            putExtra("dontShowPass", "")
+                        val intent = Intent(context, ManagedListActivity::class.java).apply {
+                            putExtra("type", LookupType.ID.id)
                         }
                         context.startActivity(intent)
                     }

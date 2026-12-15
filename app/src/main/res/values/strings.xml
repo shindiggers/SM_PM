@@ -385,6 +385,7 @@
     <string name="EXCHANGERATE_INSTRUCTION">Enter %1$s and %2$s to calculate %3$s.</string>
     <string name="CURRENCIES_COMMON_TITLE">Common currencies</string>
     <string name="CURRENCIES_ALL_TITLE">All currencies</string>
+    <string name="CURRENCY_PICKER_TITLE">Select Currency</string>
 
     <!-- =================================================================== -->
     <!--  CREDIT LIMIT & OVERDRAFT                                           -->
@@ -727,6 +728,7 @@
     <string name="BUDGETS_DIALOG_RENAME_LOOKUP_HELPER_TEXT">Changing \'Everywhere\' will update all transactions already posted as well as the pop-up lists.</string>
     <string name="dialog_rename_lookup_new_name">New Name</string>
     <string name="dialog_rename_lookup_update_scope">Update Scope</string>
+    <string name="dialog_rename_lookup_category_type">Category Type</string>
 
     <string name="TRANSACTIONS_OPTIONS_SORTORDER">Order</string>
     <string name="BUDGET_LBL_VARIANCE">Ahead / Behind</string>

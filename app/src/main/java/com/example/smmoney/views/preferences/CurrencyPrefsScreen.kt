@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.FragmentActivity
 import com.example.smmoney.R
 import com.example.smmoney.database.Database
-import com.example.smmoney.misc.CurrencyPickerDialog
 import com.example.smmoney.misc.Prefs
 import com.example.smmoney.views.preferences.components.PreferenceCard
 import com.example.smmoney.views.preferences.components.PreferenceClickRow
@@ -30,15 +29,16 @@ import com.example.smmoney.views.preferences.components.PreferenceGroupHeader
 import com.example.smmoney.views.preferences.components.PreferenceScaffold
 import com.example.smmoney.views.preferences.components.PreferenceSwitchRow
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrencyPrefsScreen(
-    activity: FragmentActivity,
     onBack: () -> Unit
 ) {
     var homeCurrency by remember {
         val curr = Prefs.getStringPref(Prefs.HOMECURRENCYCODE)
         mutableStateOf(curr.ifBlank { "USD" })
     }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
     var multipleCurrencies by remember {
         mutableStateOf(Prefs.getBooleanPref(Prefs.MULTIPLECURRENCIES))
     }
@@ -64,11 +64,7 @@ fun CurrencyPrefsScreen(
                     subtitle = homeCurrency,
                     showChevron = true,
                     onClick = {
-                        CurrencyPickerDialog.show(activity.supportFragmentManager) { currencyCode, _ ->
-                            homeCurrency = currencyCode
-                            Prefs.setPref(Prefs.HOMECURRENCYCODE, currencyCode)
-                            Database.setHomeCurrency(currencyCode)
-                        }
+                        showCurrencyDialog = true
                     }
                 )
 
@@ -102,6 +98,19 @@ fun CurrencyPrefsScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+        }
+
+        if (showCurrencyDialog) {
+            CurrencyPickerBottomSheet(
+                selectedCurrencyCode = homeCurrency,
+                onDismissRequest = { showCurrencyDialog = false },
+                onCurrencySelected = { code, _ ->
+                    homeCurrency = code
+                    Prefs.setPref(Prefs.HOMECURRENCYCODE, code)
+                    Database.setHomeCurrency(code)
+                    showCurrencyDialog = false
+                }
+            )
         }
     }
 }

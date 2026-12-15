@@ -23,45 +23,11 @@ public class CurrencyExt {
     }
 
     public static String amountAsCurrencyWithoutCents(double amount, String currencyCode) {
-        String code = currencyCode;
-        if (!Prefs.getBooleanPref(Prefs.MULTIPLECURRENCIES) || code == null || code.trim().isEmpty() || code.isEmpty()) {
-            code = Prefs.getStringPref(Prefs.HOMECURRENCYCODE);
-        }
-        if (code.trim().isEmpty() || code.isEmpty()) {
-            code = "USD";
-        }
-        code = code.trim();
-        NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance();
-        try {
-            currencyFormatter.setCurrency(Currency.getInstance(code));
-            currencyFormatter.setMaximumFractionDigits(0);
-            return currencyFormatter.format(amount);
-        } catch (IllegalArgumentException e) {
-            NumberFormat numberFormatter = NumberFormat.getNumberInstance();
-            numberFormatter.setMaximumFractionDigits(0);
-            return code + numberFormatter.format(amount);
-        }
+        return CurrencyModel.formatAmount(amount, currencyCode, false);
     }
 
     public static String amountAsCurrency(double amount, String currencyCode) {
-        String code = currencyCode;
-        if (!Prefs.getBooleanPref(Prefs.MULTIPLECURRENCIES) || code == null || code.trim().isEmpty() || "Blue".equals(code)) {
-            code = Prefs.getStringPref(Prefs.HOMECURRENCYCODE);
-        }
-        if (code.trim().isEmpty() || "Blue".equals(code)) {
-            code = "USD";
-        }
-        code = code.trim();
-        NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance();
-        try {
-            currencyFormatter.setCurrency(Currency.getInstance(code));
-            return currencyFormatter.format(amount);
-        } catch (IllegalArgumentException e) {
-            NumberFormat numberFormatter = NumberFormat.getNumberInstance();
-            numberFormatter.setMinimumFractionDigits(2);
-            numberFormatter.setMaximumFractionDigits(2);
-            return code + numberFormatter.format(amount);
-        }
+        return CurrencyModel.formatAmount(amount, currencyCode, true);
     }
 
     public static String amountAsString(double amount) {

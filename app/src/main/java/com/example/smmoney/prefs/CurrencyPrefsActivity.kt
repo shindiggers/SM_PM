@@ -17,7 +17,6 @@ class CurrencyPrefsActivity : PocketMoneyActivity() {
         setContent {
             SMMoneyTheme {
                 CurrencyPrefsScreen(
-                    activity = this,
                     onBack = { finish() }
                 )
             }
