@@ -33,6 +33,9 @@
     <string name="GENERAL_TOTALWORTH">Total Worth</string>
     <string name="GENERAL_EDIT">Edit</string>
     <string name="GENERAL_DONE">Done</string>
+    <string name="GENERAL_BACK">Back</string>
+    <string name="GENERAL_CLEAR">Clear</string>
+    <string name="GENERAL_TODAY">Today</string>
     <string name="GENERAL_ACCOUNTS">Accounts</string>
     <string name="GENERAL_PAYEE_TITLE">Payees</string>
     <string name="GENERAL_ID_TITLE">IDs</string>
@@ -265,31 +268,19 @@
     <string name="CATEGORY_DELETE_HAS_BUDGET_BODY">This category has a budget associated with it.\n\nDeleting this will also delete the budget item?</string>
     <string name="BUDGETS_NEW">New Budget</string>
     <string name="BUDGET_LBL_BUDGETED">Budgeted</string>
-    <string name="BUDGET_LBL_AHEAD">Ahead by %1$s</string>
-    <string name="BUDGET_LBL_BEHIND">Behind by %1$s</string>
-    <string name="BUDGETS_AMOUNT">Budget</string>
     <string name="BUDGETS_EDIT_TITLE">Edit Budget</string>
     <string name="BUDGETS_PERIOD">Period</string>
     <string name="BUDGETS_NONBUDGETED">Unbudgeted</string>
     <string name="FORMAT_PARENTHESES">(%1$s)</string>
-    <string name="FORMAT_AHEAD">&#8226; Ahead %1$s</string>
-    <string name="FORMAT_BEHIND">&#8226; Behind %1$s</string>
     <string name="BUDGETS_BUDGETED">Budgeted</string>
     <string name="BUDGETS_ACTUAL">Actual</string>
     <string name="BUDGETS_PERCENTAGE">Percentage spent</string>
     <string name="BUDGET_STARTDATE">Budget start\ndate</string>
     <string name="BUDGETS_HIDEZEROACTUALS">Hide Actual Expenses if 0</string>
     <string name="BUDGET_SUMMARY_ACTUAL_INCOME">Actual income</string>
-    <string name="BUDGET_SUMMARY_BUDGET_INCOME">Budgeted income</string>
     <string name="BUDGET_SUMMARY_ACTUAL_EXPENSES">Actual expenses</string>
-    <string name="BUDGET_SUMMARY_BUDGET_EXPENSES">Budgeted expenses</string>
-    <string name="BUDGET_SUMMARY_ACTUAL_SURPLUS">Actual surplus</string>
-    <string name="BUDGET_SUMMARY_ACTUAL_DEFICIT">Actual deficit</string>
-    <string name="BUDGET_SUMMARY_BUDGET_SURPLUS">Budgeted surplus</string>
-    <string name="BUDGET_SUMMARY_BUDGET_DEFICIT">Budgeted deficit</string>
     <string name="BUDGET_SUMMARY_AHEAD">%1$s ahead</string>
     <string name="BUDGET_SUMMARY_BEHIND">%1$s behind</string>
-    <string name="BUDGET_TODAY">Current Period</string>
     <string name="BUDGET_SCHEDULE_TITLE">Budget Frequency &amp; Anchor</string>
     <string name="BUDGET_FREQUENCY_SECTION">Frequency</string>
     <string name="BUDGET_ANCHOR_SECTION">Cycle Anchor</string>
@@ -303,30 +294,7 @@
     <string name="BUDGET_ANCHOR_SUMMARY_CUSTOM_DATE">Anchor: %1$s</string>
     <string name="BUDGET_ANCHOR_CHOOSE_DATE">Choose Anchor Date</string>
 
-    <!-- Explanations for Calendar Default -->
-    <string name="BUDGET_EXPLANATION_CALENDAR_MONTH">Budget period will run from the 1st to the last day of each calendar month (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_QUARTER">Budget period will align to standard calendar quarters (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_HALFYEAR">Budget period will align to standard half-years: Jan–Jun and Jul–Dec (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_YEAR">Budget period will run for the full calendar year: 1 January to 31 December (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_WEEK">Budget period will run from Sunday to Saturday for each calendar week (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_BIWEEKLY">Budget period will run in 2-week cycles starting from Sunday (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_4WEEKS">Budget period will run in 4-week cycles starting from Sunday (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_BIMONTHLY">Budget period will run in 2-month calendar blocks (e.g. %1$s).</string>
-    <string name="BUDGET_EXPLANATION_CALENDAR_DAILY">Budget period will run day by day from midnight to midnight (e.g. %1$s).</string>
-
-    <!-- Explanations for Custom Anchor Date -->
-    <string name="BUDGET_EXPLANATION_CUSTOM_MONTH">Budget period will run from the %1$d%2$s of each month to the %3$d%4$s of the next month (e.g. %5$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_WEEK">Budget period will run for 7 days starting every %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_BIWEEKLY">Budget period will run in 2-week cycles starting on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_4WEEKS">Budget period will run in 4-week cycles starting on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_QUARTER">Budget period will run in 3-month cycles starting on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_HALFYEAR">Budget period will run in 6-month cycles starting on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_YEAR">Budget period will run for 12 months starting each year on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_BIMONTHLY">Budget period will run in 2-month cycles starting on %1$s (e.g. %2$s).</string>
-    <string name="BUDGET_EXPLANATION_CUSTOM_DAILY">Budget period will run day by day (e.g. %1$s).</string>
-
     <string name="ACCOUNT_INCLUDE_IN_BUDGETS">Include in Budgets</string>
-    <string name="CATEGORY_INCLUDE_IN_BUDGETS">Include in Budgets</string>
     <string name="BUDGET_ACCOUNTS_TITLE">Budget Accounts</string>
     <string name="BUDGET_ACCOUNTS_SUMMARY">Choose which accounts count toward budgets</string>
     <string name="BUDGET_CATEGORIES_TITLE">Budget Categories</string>
@@ -334,9 +302,52 @@
     <string name="SELECT_ALL">Select All</string>
     <string name="DESELECT_ALL">Deselect All</string>
     <string name="SEARCH_HINT">Search…</string>
-    <string name="ITEMS_INCLUDED_COUNT">%1$d of %2$d\nincluded</string>
+    <string name="BUDGET_ITEMS_INCLUDED_SUMMARY" xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">%1$d of %2$d included</string>
     <string name="BUDGET_INCLUDE_UNBUDGETED_SUMMARY">Count spending from unbudgeted categories in budget summary totals</string>
     <string name="BUDGET_SHOW_UNBUDGETED_SUMMARY">Show non-budgeted category rows in the budget list</string>
+
+    <!-- Additional Budget UI Strings -->
+    <string name="BUDGET_SUMMARY_HEADER">SUMMARY</string>
+    <string name="BUDGET_NET_POSITION">Net Position</string>
+    <string name="BUDGET_SURPLUS">Surplus</string>
+    <string name="BUDGET_DEFICIT">Deficit</string>
+    <string name="BUDGET_ACTUAL_IN">In</string>
+    <string name="BUDGET_ACTUAL_SPENT">Spent</string>
+    <string name="BUDGET_ITEM_BUDGET_LABEL">Budget: %1$s</string>
+    <string name="BUDGET_PREV_PERIOD">Previous Period</string>
+    <string name="BUDGET_NEXT_PERIOD">Next Period</string>
+    <string name="BUDGET_SECTION_SORT_BY">SORT BY</string>
+    <string name="BUDGET_SECTION_SCOPE">BUDGET SCOPE</string>
+    <string name="BUDGET_SECTION_DISPLAY_OPTIONS">DISPLAY OPTIONS</string>
+    <string name="BUDGET_SEARCH_CATEGORIES_HINT">Search categories…</string>
+    <string name="BUDGET_SEARCH_ACCOUNTS_HINT">Search accounts…</string>
+    <string name="BUDGET_CATEGORIES_IN_BUDGETS">Categories in Budgets</string>
+    <string name="BUDGET_ACCOUNTS_IN_BUDGETS">Accounts in Budgets</string>
+    <string name="BUDGET_NO_MATCHES">No matches found</string>
+    <string name="BUDGET_FREQUENCY_LABEL">Budget Frequency</string>
+    <string name="BUDGET_OPEN_CATEGORIES">Open Categories</string>
+    <string name="BUDGET_GOT_IT">Got It</string>
+    <string name="BUDGET_DISCARD">Discard</string>
+    <string name="BUDGET_KEEP_EDITING">Keep Editing</string>
+    <string name="BUDGET_DELETE_INTERVAL_CONFIRM">Delete this budget interval from %1$s?</string>
+    <string name="BUDGET_JUMP_TO">JUMP TO</string>
+    <string name="BUDGET_PICK_DATE">Pick date…</string>
+    <string name="BUDGET_CATEGORY_LOCKED_TITLE">Category Name Locked</string>
+    <string name="BUDGET_CATEGORY_LOCKED_BODY">The category name cannot be edited here to protect your transaction and budget history.\n\nTo rename or manage categories, go to More → Categories.</string>
+    <string name="BUDGET_SELECT_FREQUENCY">SELECT FREQUENCY</string>
+    <string name="BUDGET_ADVANCED_OPTIONS">Advanced Category Options</string>
+    <string name="BUDGET_EXCLUDE_LABEL">Exclude from budgets</string>
+    <string name="BUDGET_EXCLUDE_EXPLANATION">Hide this category from all budget calculations and reports</string>
+    <string name="BUDGET_ROLLUP_SUB_LABEL">Roll up subcategories</string>
+    <string name="BUDGET_ROLLUP_SUB_EXPLANATION">Combine all child subcategories into this parent budget</string>
+    <string name="BUDGET_ROLLOVER_LABEL">Rollover balance</string>
+    <string name="BUDGET_ROLLOVER_DESC">Carry over unspent surplus or deficit into the next cycle</string>
+    <string name="BUDGET_STATUS_ACTIVE">Active</string>
+    <string name="BUDGET_STATUS_COMPLETED">Completed</string>
+    <string name="BUDGET_STATUS_RESET_ROLLOVER">• Reset Rollover</string>
+    <string name="BUDGET_STATUS_PAUSED">Paused (No budget)</string>
+    <string name="BUDGET_UNSAVED_CHANGES_TITLE">Unsaved Changes</string>
+    <string name="BUDGET_UNSAVED_CHANGES_BODY">You have unsaved changes to this budget. Are you sure you want to discard them?</string>
 
     <!-- =================================================================== -->
     <!--  REPORTS                                                            -->
@@ -692,34 +703,19 @@
 
 
     <!-- =================================================================== -->
-    <!--  budget_edit.xml, budget_header_row.xml                             -->
+    <!--  BUDGET SCHEDULE & OVERLAPS                                         -->
     <!-- =================================================================== -->
-    <string name="BUDGETS_TYPE">Budget Type</string>
-    <string name="BUDGETS_INTERVAL">Budget Interval</string>
     <string name="BUDGETS_SCHEDULE_TITLE">Budget Schedule</string>
     <string name="BUDGETS_ADD_INTERVAL">Add Interval</string>
     <string name="BUDGETS_EDIT_INTERVAL">Edit Interval</string>
-    <string name="BUDGETS_FROM_HEADER">From</string>
-    <string name="BUDGETS_TO_HEADER">To</string>
-    <string name="BUDGETS_AMOUNT_HEADER">Amount</string>
     <string name="BUDGETS_ONGOING">Ongoing</string>
     <string name="BUDGETS_INACTIVE_GAP">No budget set</string>
-    <string name="BUDGETS_ROLLOVER_RESET">Reset</string>
-    <string name="BUDGETS_ROLLOVER_RESET_LABEL">Reset Rollover from this date</string>
-    <string name="BUDGETS_ROLLOVER_EXPLANATION">Carries forward unspent or overspent funds from interval to interval</string>
-    <string name="BUDGETS_SUB_EXPLANATION">Include transactions in sub-categories under this budget</string>
-    <string name="BUDGETS_INCLUDE_EXPLANATION">Include this category in overall budget calculations</string>
     <string name="BUDGETS_OVERLAP_CONFIRM_TITLE">Adjust Budget Schedule?</string>
-    <string name="BUDGETS_OVERLAP_PROMPT_HEADER">Applying this interval (%1$s – %2$s) will make the following adjustments to your schedule:</string>
     <string name="BUDGETS_OVERLAP_ITEM_REMOVED">&#8226; Removed: %1$s – %2$s (%3$s) - superseded</string>
     <string name="BUDGETS_OVERLAP_ITEM_SHIFTED">&#8226; Shifted: %1$s budget will now start on %2$s (was %3$s)</string>
     <string name="BUDGETS_OVERLAP_ITEM_PRECEDING">&#8226; Prior budget (%1$s) will now end on %2$s (was %3$s)</string>
     <string name="BUDGETS_OVERLAP_PROMPT_FOOTER">Do you want to proceed?</string>
     <string name="BUDGETS_ONGOING_CHECKBOX">Ongoing (No end date)</string>
-    <string name="BUDGETS_START_DATE">Start Date</string>
-    <string name="BUDGETS_END_DATE">End Date</string>
-    <string name="BUDGETS_TOTALSUBCATEGORY">Include subcategories</string>
-    <string name="BUDGETS_ROLLOVERS">Rollover budgets</string>
     <string name="BUDGET_LBL_ACTUAL">Actual</string>
 
     <!-- =================================================================== -->

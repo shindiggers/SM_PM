@@ -12,7 +12,7 @@ import com.example.smmoney.database.Database;
 import com.example.smmoney.misc.CalExt;
 import com.example.smmoney.misc.Enums;
 import com.example.smmoney.misc.Prefs;
-import com.example.smmoney.views.budgets.BudgetsRowAdapter;
+import com.example.smmoney.views.budgets.BudgetCalculationEngine;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
@@ -35,7 +35,6 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
     public static final String XML_LISTTAG_CATEGORIES = "CATEGORIES";
     public static final String XML_RECORDTAG_CATEGORY = "CATEGORYCLASS";
     private static String catpayee_statement = null;
-    public double budget;
     private double budgetLimit;
     private int budgetPeriod;
     private String category;
@@ -44,7 +43,6 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
     private boolean includeSubcategories;
     private boolean rollover;
     private boolean includeInBudgets = true;
-    public double spent;
     private int type;
 
     // Invoked via reflection in PocketMoneySyncClass
@@ -83,7 +81,7 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
         curs.close();
     }
 
-    private int getBudgetPeriod() {
+    public int getBudgetPeriod() {
         hydrate();
         return this.budgetPeriod;
     }
@@ -95,6 +93,9 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
         }
     }
 
+    // Retained as getIncludeInBudgets to match the database column 'includeInBudgets'
+    // and AccountClass conventions, despite callers (such as "Exclude from Budgets" UI toggles) inverting it.
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean getIncludeInBudgets() {
         hydrate();
         return this.includeInBudgets;
@@ -119,40 +120,6 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
         list.add(SMMoney.getAppContext().getString(R.string.BUDGETS_BIMONTHLY));
         list.add(SMMoney.getAppContext().getString(R.string.BUDGETS_HALFYEAR));
         return list;
-    }
-
-    public String periodAsString() {
-        return switch (getBudgetPeriod()) {
-            case Enums.kBudgetPeriodDay /*0*/ -> SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_DAILY);
-            case Enums.kBudgetPeriodWeek /*1*/ -> SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_WEEKLY);
-            case Enums.kBudgetPeriodMonth /*2*/ -> SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_MONTHLY);
-            case Enums.kBudgetPeriodQuarter /*3*/ -> SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_QUARTERLY);
-            case Enums.kBudgetPeriodYear /*4*/ -> SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_YEARLY);
-            case Enums.kBudgetPeriodBiweekly /*5*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_BIWEEKLY);
-            case Enums.kBudgetPeriodBimonthly /*6*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_BIMONTHLY);
-            case Enums.kBudgetPeriodHalfYear /*7*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_HALFYEAR);
-            case Enums.kBudgetPeriod4Weeks /*8*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_4WEEKS);
-            default -> "";
-        };
-    }
-
-    public void setPeriodFromString(String period) {
-        ArrayList<String> periods = new ArrayList<>();
-        periods.add(SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_DAILY));
-        periods.add(SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_WEEKLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_MONTHLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_QUARTERLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.REPEATING_FREQUENCY_YEARLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.BUDGETS_BIWEEKLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.BUDGETS_BIMONTHLY));
-        periods.add(SMMoney.getAppContext().getString(R.string.BUDGETS_HALFYEAR));
-        periods.add(SMMoney.getAppContext().getString(R.string.BUDGETS_4WEEKS));
-        for (int i = 0; i < periods.size(); i++) {
-            if (periods.get(i).equalsIgnoreCase(period)) {
-                setBudgetPeriod(i);
-                return;
-            }
-        }
     }
 
     public double getBudgetLimit() {
@@ -230,23 +197,6 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
     public int getType() {
         hydrate();
         return this.type;
-    }
-
-    public String typeAsString() {
-        return switch (getType()) {
-            case Enums.kCategoryExpense /*0*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_EXPENSES);
-            case Enums.kCategoryIncome /*1*/ -> SMMoney.getAppContext().getString(R.string.BUDGETS_INCOME);
-            default -> "";
-        };
-    }
-
-    public void setTypeFromString(String aType) {
-        ArrayList<String> list = budgetTypes();
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).equals(aType)) {
-                setType(i);
-            }
-        }
     }
 
     public static int insertIntoDatabase(String cat) {
@@ -464,7 +414,8 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
         if (Prefs.getBooleanPref(Prefs.BUDGETINCLUDETRANSFERS)) {
             transfersString = "(transferToAccountID = 0 OR (((amount < 0) AND (" + expenseTypeLookup + ")) OR ((amount > 0) AND NOT (" + expenseTypeLookup + "))))";
         }
-        String query = "SELECT sum(amount " + exchangeRateLookup + ") FROM splits WHERE categoryID LIKE ? ESCAPE '\\' AND (splits.transactionID IN " + transactionsLookup + ") AND " + transfersString;
+        String exclusionLookup = " AND splits.categoryID NOT IN (SELECT category FROM categories WHERE deleted=0 AND includeInBudgets=0)";
+        String query = "SELECT sum(amount " + exchangeRateLookup + ") FROM splits WHERE categoryID LIKE ? ESCAPE '\\' AND (splits.transactionID IN " + transactionsLookup + ") AND " + transfersString + exclusionLookup;
         Cursor curs = Database.rawQuery(query, bindArgs);
         if (curs.moveToFirst()) {
             double spentTemp = curs.getDouble(0);
@@ -486,7 +437,7 @@ public class CategoryClass extends PocketMoneyRecordClass implements Serializabl
             if (rolloverStartDate == null) {
                 rolloverStartDate = startDate;
             }
-            rolloverStartDate = BudgetsRowAdapter.startOfPeriod(rolloverStartDate, this.budgetPeriod);
+            rolloverStartDate = BudgetCalculationEngine.INSTANCE.getStartOfPeriod(rolloverStartDate, this.budgetPeriod);
         } else {
             rolloverStartDate = CalExt.beginningOfDay(rolloverStartDate);
         }

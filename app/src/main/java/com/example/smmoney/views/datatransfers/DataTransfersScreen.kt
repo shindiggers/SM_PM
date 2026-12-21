@@ -1058,6 +1058,7 @@ private fun CustomDateRangeDialog(
         ) {
             DatePicker(
                 state = datePickerState,
+                showModeToggle = false,
                 title = {
                     Text(
                         text = if (target == "START") stringResource(R.string.SELECT_START_DATE_TITLE) else stringResource(R.string.SELECT_END_DATE_TITLE),

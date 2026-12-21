@@ -28,15 +28,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.smmoney.R
+import com.example.smmoney.database.Database
 import com.example.smmoney.misc.PocketMoneyThemes
 import com.example.smmoney.misc.Prefs
 import com.example.smmoney.views.LaunchActivity
+import com.example.smmoney.views.budgets.BudgetAccountsSelectionActivity
+import com.example.smmoney.views.budgets.BudgetCategoriesSelectionActivity
 import com.example.smmoney.views.preferences.components.PreferenceCard
+import com.example.smmoney.views.preferences.components.PreferenceClickRow
 import com.example.smmoney.views.preferences.components.PreferenceDivider
 import com.example.smmoney.views.preferences.components.PreferenceGroupHeader
 import com.example.smmoney.views.preferences.components.PreferenceListRow
 import com.example.smmoney.views.preferences.components.PreferenceScaffold
 import com.example.smmoney.views.preferences.components.PreferenceSwitchRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun DisplayOptionsPrefsScreen(
@@ -109,6 +116,43 @@ fun DisplayOptionsPrefsScreen(
     var budgetIncludeTransfers by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.BUDGETINCLUDETRANSFERS, false)) }
     var reportsGroupSubcat by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.REPORTS_GROUPSUBCATEGORIES, true)) }
     var showSummaryCharts by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.SHOWSUMMARYCHARTS, false)) }
+
+    // Live counts for Category and Account inclusion
+    var categoryScopeCount by remember { mutableStateOf<String?>(null) }
+    var accountScopeCount by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedTabIndex) {
+        if (selectedTabIndex == 4) {
+            withContext(Dispatchers.IO) {
+                var catInc = 0
+                var catTot = 0
+                val catCursor = Database.rawQuery("SELECT includeInBudgets FROM categories WHERE deleted=0 AND category != ''", null)
+                catCursor?.use {
+                    while (it.moveToNext()) {
+                        catTot++
+                        val inc = if (it.isNull(0)) 1 else it.getInt(0)
+                        if (inc == 1) catInc++
+                    }
+                }
+
+                var accInc = 0
+                var accTot = 0
+                val accCursor = Database.rawQuery("SELECT includeInBudgets FROM accounts WHERE deleted=0 AND account != ''", null)
+                accCursor?.use {
+                    while (it.moveToNext()) {
+                        accTot++
+                        val inc = if (it.isNull(0)) 1 else it.getInt(0)
+                        if (inc == 1) accInc++
+                    }
+                }
+
+                withContext(Dispatchers.Main) {
+                    categoryScopeCount = "$catInc of $catTot"
+                    accountScopeCount = "$accInc of $accTot"
+                }
+            }
+        }
+    }
 
     PreferenceScaffold(
         title = stringResource(R.string.PREFS_VIEWOPTIONS),
@@ -413,6 +457,22 @@ fun DisplayOptionsPrefsScreen(
                     4 -> { // Budgets & Reports Display
                         PreferenceGroupHeader(title = stringResource(R.string.GENERAL_BUDGETS))
                         PreferenceCard {
+                            PreferenceClickRow(
+                                title = "Categories in Budgets",
+                                subtitle = categoryScopeCount ?: "Select which categories are tracked in budgets",
+                                onClick = {
+                                    context.startActivity(Intent(context, BudgetCategoriesSelectionActivity::class.java))
+                                }
+                            )
+                            PreferenceDivider()
+                            PreferenceClickRow(
+                                title = "Accounts in Budgets",
+                                subtitle = accountScopeCount ?: "Select which accounts contribute to budget spending",
+                                onClick = {
+                                    context.startActivity(Intent(context, BudgetAccountsSelectionActivity::class.java))
+                                }
+                            )
+                            PreferenceDivider()
                             PreferenceSwitchRow(
                                 title = stringResource(R.string.BUDGET_SHOWCENTS),
                                 subtitle = "Show decimal precision in budget amounts",

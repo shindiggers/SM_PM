@@ -5,7 +5,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 
 import androidx.annotation.ColorRes;
-import androidx.core.content.ContextCompat;
 import com.example.smmoney.R;
 import com.example.smmoney.SMMoney;
 
@@ -25,7 +24,7 @@ public class PocketMoneyThemes {
     private static int getColor(@ColorRes int id) {
         Context context = SMMoney.getAppContext();
         if (context == null) return 0;
-        return ContextCompat.getColor(context, id);
+        return context.getColor(id);
     }
 
 
@@ -340,58 +339,6 @@ public class PocketMoneyThemes {
         return getColor(R.color.theme_red_bar_color);
     }
 
-    public static int budgetBarGreenColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_budget_bar_green);
-            case kThemeBlue -> getColor(R.color.blue_theme_budget_bar_green);
-            case kThemeGreen -> getColor(R.color.green_theme_budget_bar_green);
-            case kThemePurple -> getColor(R.color.purple_theme_budget_bar_green);
-            case kThemeGray -> getColor(R.color.gray_theme_budget_bar_green);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_budget_bar_green);
-            case kThemeRuby -> getColor(R.color.ruby_theme_budget_bar_green);
-            case kThemeWhite -> getColor(R.color.white_theme_budget_bar_green);
-            default -> getColor(R.color.theme_green_bar_color);
-        };
-    }
-
-    public static int budgetBarRedColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_budget_bar_red);
-            case kThemeBlue -> getColor(R.color.blue_theme_budget_bar_red);
-            case kThemeGreen -> getColor(R.color.green_theme_budget_bar_red);
-            case kThemePurple -> getColor(R.color.purple_theme_budget_bar_red);
-            case kThemeGray -> getColor(R.color.gray_theme_budget_bar_red);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_budget_bar_red);
-            case kThemeRuby -> getColor(R.color.ruby_theme_budget_bar_red);
-            case kThemeWhite -> getColor(R.color.white_theme_budget_bar_red);
-            default -> getColor(R.color.theme_red_bar_color);
-        };
-    }
-
-    public static int budgetBarYellowColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_budget_bar_yellow);
-            case kThemeBlue -> getColor(R.color.blue_theme_budget_bar_yellow);
-            case kThemeGreen -> getColor(R.color.green_theme_budget_bar_yellow);
-            case kThemePurple -> getColor(R.color.purple_theme_budget_bar_yellow);
-            case kThemeGray -> getColor(R.color.gray_theme_budget_bar_yellow);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_budget_bar_yellow);
-            case kThemeRuby -> getColor(R.color.ruby_theme_budget_bar_yellow);
-            case kThemeWhite -> getColor(R.color.white_theme_budget_bar_yellow);
-            default -> getColor(R.color.theme_yellow_bar_color);
-        };
-    }
-
-    public static int budgetProgressBeamColor() {
-        return switch (getTheme()) {
-            case kThemeBlue -> getColor(R.color.budget_beam_vivid_magenta);
-            case kThemeGreen -> getColor(R.color.budget_beam_rich_purple);
-            case kThemePurple -> getColor(R.color.budget_beam_deep_teal);
-            case kThemeWhite -> getColor(R.color.budget_beam_royal_blue);
-            default -> getColor(R.color.budget_beam_cyan); // defauly used for kThemeBlack, kThemeGray, kThemeRuby
-        };
-    }
-
     public static int balanceBarBackgroundColor() {
         return switch (getTheme()) {
             case kThemeBlack -> getColor(R.color.black);
@@ -530,45 +477,6 @@ public class PocketMoneyThemes {
         };
     }
 
-    public static int cardStrokeColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_card_stroke);
-            case kThemeBlue -> getColor(R.color.blue_theme_card_stroke);
-            case kThemeGreen -> getColor(R.color.green_theme_card_stroke);
-            case kThemePurple -> getColor(R.color.purple_theme_card_stroke);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_card_stroke);
-            case kThemeRuby -> getColor(R.color.ruby_theme_card_stroke);
-            case kThemeGray -> getColor(R.color.gray_theme_card_stroke);
-            default -> getColor(R.color.white_theme_card_stroke);
-        };
-    }
-
-    public static int cardDividerColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_card_divider);
-            case kThemeBlue -> getColor(R.color.blue_theme_card_divider);
-            case kThemeGreen -> getColor(R.color.green_theme_card_divider);
-            case kThemePurple -> getColor(R.color.purple_theme_card_divider);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_card_divider);
-            case kThemeRuby -> getColor(R.color.ruby_theme_card_divider);
-            case kThemeGray -> getColor(R.color.gray_theme_card_divider);
-            default -> getColor(R.color.white_theme_card_divider);
-        };
-    }
-
-    public static int cardTextColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_card_text);
-            case kThemeBlue -> getColor(R.color.blue_theme_card_text);
-            case kThemeGreen -> getColor(R.color.green_theme_card_text);
-            case kThemePurple -> getColor(R.color.purple_theme_card_text);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_card_text);
-            case kThemeRuby -> getColor(R.color.ruby_theme_card_text);
-            case kThemeGray -> getColor(R.color.gray_theme_card_text);
-            default -> getColor(R.color.white_theme_card_text);
-        };
-    }
-
     public static int cardTextSecondaryColor() {
         return switch (getTheme()) {
             case kThemeBlack -> getColor(R.color.black_theme_card_text_secondary);
@@ -579,32 +487,6 @@ public class PocketMoneyThemes {
             case kThemeRuby -> getColor(R.color.ruby_theme_card_text_secondary);
             case kThemeGray -> getColor(R.color.gray_theme_card_text_secondary);
             default -> getColor(R.color.white_theme_card_text_secondary);
-        };
-    }
-
-    public static int budgetRowTextColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_budget_row_text);
-            case kThemeBlue -> getColor(R.color.blue_theme_budget_row_text);
-            case kThemeGreen -> getColor(R.color.green_theme_budget_row_text);
-            case kThemePurple -> getColor(R.color.purple_theme_budget_row_text);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_budget_row_text);
-            case kThemeRuby -> getColor(R.color.ruby_theme_budget_row_text);
-            case kThemeGray -> getColor(R.color.gray_theme_budget_row_text);
-            default -> getColor(R.color.white_theme_budget_row_text);
-        };
-    }
-
-    public static int budgetRowVarianceColor() {
-        return switch (getTheme()) {
-            case kThemeBlack -> getColor(R.color.black_theme_budget_row_variance);
-            case kThemeBlue -> getColor(R.color.blue_theme_budget_row_variance);
-            case kThemeGreen -> getColor(R.color.green_theme_budget_row_variance);
-            case kThemePurple -> getColor(R.color.purple_theme_budget_row_variance);
-            case kThemeCoffee -> getColor(R.color.coffee_theme_budget_row_variance);
-            case kThemeRuby -> getColor(R.color.ruby_theme_budget_row_variance);
-            case kThemeGray -> getColor(R.color.gray_theme_budget_row_variance);
-            default -> getColor(R.color.white_theme_budget_row_variance);
         };
     }
 

@@ -34,11 +34,13 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
     private String currentElementValue;
     private GregorianCalendar date;
     private boolean resetRollover;
+    private int budgetPeriod; // -1 indicates unset; initialized to -1 in constructors
 
     public CategoryBudgetClass(int pk) {
         this.categoryBudgetID = pk;
         this.resetRollover = false;
         this.budgetLimit = 0.0d;
+        this.budgetPeriod = -1;
         this.deleted = false;
         this.dirty = false;
         this.hydrated = false;
@@ -47,8 +49,21 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
     public CategoryBudgetClass() {
         this.resetRollover = false;
         this.budgetLimit = 0.0d;
+        this.budgetPeriod = -1;
         this.deleted = false;
         this.dirty = false;
+    }
+
+    public int getBudgetPeriod() {
+        hydrate();
+        return this.budgetPeriod;
+    }
+
+    public void setBudgetPeriod(int period) {
+        if (this.budgetPeriod != period) {
+            this.dirty = true;
+            this.budgetPeriod = period;
+        }
     }
 
     public double getBudgetLimit() {
@@ -101,7 +116,7 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
         }
     }
 
-    private String getCategoryName() {
+    public String getCategoryName() {
         hydrate();
         return this.categoryName;
     }
@@ -133,7 +148,7 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
         if (!this.hydrated) {
             SQLiteQueryBuilder qb = new SQLiteQueryBuilder();
             qb.setTables("categoryBudgets");
-            Cursor curs = Database.query(qb, new String[]{"deleted", "timestamp", "categoryName", "date", "budgetLimit", "resetRollover", "serverID"}, "categoryBudgetID=" + this.categoryBudgetID, null, null, null, null);
+            Cursor curs = Database.query(qb, new String[]{"deleted", "timestamp", "categoryName", "date", "budgetLimit", "resetRollover", "serverID", "budgetPeriod"}, "categoryBudgetID=" + this.categoryBudgetID, null, null, null, null);
             if (curs.getCount() != 0) {
                 curs.moveToFirst();
                 boolean wasDirty = this.dirty;
@@ -160,6 +175,14 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
                     str = "";
                 }
                 setServerID(str);
+
+                int periodCol = curs.getColumnIndex("budgetPeriod");
+                if (periodCol != -1 && !curs.isNull(periodCol)) {
+                    this.budgetPeriod = curs.getInt(periodCol);
+                } else {
+                    this.budgetPeriod = -1;
+                }
+
                 if (!wasDirty && this.dirty) {
                     this.dirty = false;
                 }
@@ -205,6 +228,9 @@ public class CategoryBudgetClass extends PocketMoneyRecordClass {
             content.put("budgetLimit", this.budgetLimit);
             content.put("date", this.date == null ? System.currentTimeMillis() / 1000 : this.date.getTimeInMillis() / 1000);
             content.put("resetRollover", this.resetRollover);
+            if (this.budgetPeriod != -1) {
+                content.put("budgetPeriod", this.budgetPeriod);
+            }
             if (this.serverID == null || this.serverID.isEmpty()) {
                 this.serverID = Database.newServerID();
             }

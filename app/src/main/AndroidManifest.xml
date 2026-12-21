@@ -203,7 +203,8 @@
             android:configChanges="orientation" />
         <activity
             android:name="com.example.smmoney.views.budgets.BudgetsEditActivity"
-            android:configChanges="orientation" />
+            android:configChanges="orientation"
+            android:launchMode="singleTop" />
         <activity
             android:name="com.example.smmoney.views.budgets.BudgetsViewOptionsActivity"
             android:configChanges="orientation"
