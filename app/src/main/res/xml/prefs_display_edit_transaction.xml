@@ -15,13 +15,6 @@
             android:key="prefsuselastdate"
             android:title="@string/PREFERENCES_USE_LAST_DATE"
             app:singleLineTitle="false" />
-        <CheckBoxPreference
-            android:key="prefsmanagedlistsautofill"
-            android:title="@string/PREFERENCES_AUTOFILL" />
-        <CheckBoxPreference
-            android:key="prefsautosuggest"
-            android:title="@string/PREFERENCES_AUTOSUGGEST" />
-
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/TRANSACTIONS_OPTIONS_SHOW">

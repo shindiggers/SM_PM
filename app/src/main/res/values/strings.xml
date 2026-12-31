@@ -277,7 +277,6 @@
     <string name="BUDGETS_PERCENTAGE">Percentage spent</string>
     <string name="BUDGET_STARTDATE">Budget start\ndate</string>
     <string name="BUDGETS_HIDEZEROACTUALS">Hide Actual Expenses if 0</string>
-    <string name="BUDGET_SUMMARY_ACTUAL_INCOME">Actual income</string>
     <string name="BUDGET_SUMMARY_ACTUAL_EXPENSES">Actual expenses</string>
     <string name="BUDGET_SUMMARY_AHEAD">%1$s ahead</string>
     <string name="BUDGET_SUMMARY_BEHIND">%1$s behind</string>
@@ -901,10 +900,8 @@
     <string name="GENERAL_TIME">Time</string>
     <string name="TRANSACTIONS_OPTIONS_SHOW">Show:</string>
     <string name="TRANSACTIONS_OPTIONS_TRANSTOANDTO">Transfer and Payee</string>
-    <string name="PREFERENCES_AUTOFILL">Auto-complete transactions</string>
     <string name="TRANSACTIONS_OPTIONS_STARTEDIT">On new transaction start editing:</string>
     <string name="TRANSACTIONS_OPTIONS_UNLINKID">Unlink ID Field in Transfers</string>
-    <string name="PREFERENCES_AUTOSUGGEST">Suggest Input</string>
     <string name="PREFERENCES_USE_LAST_DATE">Last saved date for new transactions</string>
     <string name="PREFERENCES_CAT_ABOVE_PAYEE">Category above Payee</string>
     <string name="INAPPPURCHASES_THEMESTITLE">Themes</string>

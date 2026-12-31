@@ -1,11 +1,17 @@
 package com.example.smmoney.theme
 
+import android.app.Activity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.example.smmoney.misc.PocketMoneyThemes
 import com.example.smmoney.misc.Prefs
 
 // =========================================================================================
@@ -317,8 +323,49 @@ fun SMMoneyTheme(
 ) {
     val colorScheme = getColorSchemeForTheme(themeName)
 
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            val isDark = themeName.trim().equals("Black", ignoreCase = true) || PocketMoneyThemes.isDarkTheme()
+
+            // For light themes (White, Blue, Green, etc.), status bar icons should be dark (isAppearanceLightStatusBars = true)
+            // For dark themes (Black), status bar icons should be light (isAppearanceLightStatusBars = false)
+            insetsController.isAppearanceLightStatusBars = !isDark
+            insetsController.isAppearanceLightNavigationBars = !isDark
+
+            if (android.os.Build.VERSION.SDK_INT < 35) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = colorScheme.surface.toArgb()
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = colorScheme.surface.toArgb()
+            }
+        }
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
         content = content
     )
 }
+
+/**
+ * Universal, theme-aware financial colors for income/deposits and expenses/withdrawals/negative balances.
+ * In Dark/Black themes, uses high-luminance coral red (#E57373) and pastel mint (#81C784) for optimal contrast;
+ * in Light themes, uses rich crimson (#D32F2F) and forest green (#2E7D32).
+ */
+val ColorScheme.expenseOrNegative: Color
+    get() = if (this.surface.let { 0.299 * it.red + 0.587 * it.green + 0.114 * it.blue } < 0.5) {
+        Color(0xFFE57373) // Soft Coral Red from Budget summary card
+    } else {
+        Color(0xFFD32F2F) // Deep Crimson
+    }
+
+val ColorScheme.incomeOrPositive: Color
+    get() = if (this.surface.let { 0.299 * it.red + 0.587 * it.green + 0.114 * it.blue } < 0.5) {
+        Color(0xFF81C784) // Pastel Mint Green
+    } else {
+        Color(0xFF2E7D32) // Forest Green
+    }
+

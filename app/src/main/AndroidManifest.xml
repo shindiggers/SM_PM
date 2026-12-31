@@ -79,6 +79,13 @@
             android:name="com.example.smmoney.views.transactions.TransactionEditActivity"
             android:configChanges="orientation" />
         <activity
+            android:name="com.example.smmoney.views.transactions.TransactionEditComposeActivity"
+            android:configChanges="orientation"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.example.smmoney.views.transactions.TransactionRegisterActivity"
+            android:configChanges="orientation" />
+        <activity
             android:name="com.example.smmoney.misc.NoteEditor"
             android:configChanges="orientation"
             android:finishOnTaskLaunch="true" />
@@ -145,6 +152,9 @@
             android:finishOnTaskLaunch="true" />
         <activity
             android:name="com.example.smmoney.views.accounts.AccountsActivity"
+            android:configChanges="orientation" />
+        <activity
+            android:name="com.example.smmoney.views.accounts.AccountsComposeActivity"
             android:configChanges="orientation" />
         <activity
             android:name="com.example.smmoney.views.filters.FilterEditActivity"

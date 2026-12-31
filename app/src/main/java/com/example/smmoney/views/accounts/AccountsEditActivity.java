@@ -121,6 +121,15 @@ public class AccountsEditActivity extends PocketMoneyActivity implements Exchang
         super.onCreate(savedInstanceState);
         setContentView(R.layout.accounts_edit);
         this.account = IntentCompat.getSerializableExtra(getIntent(), "Account", AccountClass.class);
+        if (this.account == null) {
+            int accountId = getIntent().getIntExtra("ID", 0);
+            if (accountId > 0) {
+                this.account = new AccountClass(accountId);
+                this.account.hydrate();
+            } else {
+                this.account = new AccountClass();
+            }
+        }
         loadInfo();
         setupButtons();
 

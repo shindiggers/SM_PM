@@ -95,7 +95,7 @@ public class AccountClass extends PocketMoneyRecordClass implements Serializable
         }
     }
 
-    private int getDisplayOrder() {
+    public int getDisplayOrder() {
         hydrate();
         return this.displayOrder;
     }

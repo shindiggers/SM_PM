@@ -603,10 +603,14 @@ public class Database {
     }
 
     public static void autoAddLookupItemsFromTransaction(TransactionClass transaction) {
+        if (transaction == null) return;
         if (transaction.getPayee() != null && !transaction.getPayee().isEmpty() && PayeeClass.idForPayee(transaction.getPayee()) == 0) {
             PayeeClass.insertIntoDatabase(transaction.getPayee());
         }
-        for (SplitsClass split : transaction.getSplits()) {
+        ArrayList<SplitsClass> splitsList = transaction.getSplits();
+        if (splitsList == null) return;
+        for (SplitsClass split : splitsList) {
+            if (split == null) continue;
             if (!split.isTransfer()) {
                 if (split.getClassName() != null && !split.getClassName().isEmpty() && ClassNameClass.idForClass(split.getClassName()) == 0) {
                     ClassNameClass.insertIntoDatabase(split.getClassName());

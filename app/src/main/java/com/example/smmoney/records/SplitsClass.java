@@ -25,6 +25,10 @@ public class SplitsClass implements Serializable {
     public boolean hydrated;
     private String memo;
     int splitID;
+
+    public int getSplitID() {
+        return this.splitID;
+    }
     private int transactionID;
     private String transferToAccount;
     private int transferTransactionID;

@@ -96,8 +96,6 @@ fun DisplayOptionsPrefsScreen(
 
     // Edit Transaction Display State
     var editUseLastDate by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.USE_LAST_DATE, false)) }
-    var editAutoFill by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.AUTO_FILL, false)) }
-    var editAutoSuggest by remember { mutableStateOf(Prefs.getBooleanPref("prefsautosuggest", false)) }
     var editShowTime by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.SHOWTIME, false)) }
     var editTransToAndTo by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.TRANSACTIONS_SHOW_TRANSTOANDTO_FIELD, false)) }
     var editCategory by remember { mutableStateOf(Prefs.getBooleanPref(Prefs.EDITTRANSACTION_SHOW_CATEGORY_FIELD, true)) }
@@ -345,26 +343,6 @@ fun DisplayOptionsPrefsScreen(
                                 onCheckedChange = { checked ->
                                     editUseLastDate = checked
                                     Prefs.setPref(Prefs.USE_LAST_DATE, checked)
-                                }
-                            )
-                            PreferenceDivider()
-                            PreferenceSwitchRow(
-                                title = stringResource(R.string.PREFERENCES_AUTOFILL),
-                                subtitle = "Auto-fill transaction fields based on previous payee match",
-                                checked = editAutoFill,
-                                onCheckedChange = { checked ->
-                                    editAutoFill = checked
-                                    Prefs.setPref(Prefs.AUTO_FILL, checked)
-                                }
-                            )
-                            PreferenceDivider()
-                            PreferenceSwitchRow(
-                                title = stringResource(R.string.PREFERENCES_AUTOSUGGEST),
-                                subtitle = "Suggest values while typing into fields",
-                                checked = editAutoSuggest,
-                                onCheckedChange = { checked ->
-                                    editAutoSuggest = checked
-                                    Prefs.setPref("prefsautosuggest", checked)
                                 }
                             )
                         }

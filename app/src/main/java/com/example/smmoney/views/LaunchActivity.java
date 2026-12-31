@@ -10,9 +10,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.smmoney.database.Database;
 import com.example.smmoney.misc.Prefs;
-import com.example.smmoney.views.accounts.AccountsActivity;
+import com.example.smmoney.views.accounts.AccountsComposeActivity;
 
-// Suppress CustomSplashScreen warning: LaunchActivity manages initial setup before routing to AccountsActivity.
+// Suppress CustomSplashScreen warning: LaunchActivity manages initial setup before routing to AccountsComposeActivity.
 // Migration to androidx.core.splashscreen.SplashScreen is planned for a future navigation refactor.
 @SuppressWarnings("CustomSplashScreen")
 public class LaunchActivity extends AppCompatActivity {
@@ -45,8 +45,8 @@ public class LaunchActivity extends AppCompatActivity {
         super.onResume();
         if (!alreadyLaunched && !Prefs.getBooleanPref(Prefs.SHUTTINGDOWN)) {
             alreadyLaunched = true;
-            Log.d("LAUNCHACTIVITY", "onResume - launching AccountsActivity");
-            Intent i = new Intent(this, AccountsActivity.class);
+            Log.d("LAUNCHACTIVITY", "onResume - launching AccountsComposeActivity");
+            Intent i = new Intent(this, AccountsComposeActivity.class);
             mainLauncher.launch(i);
         }
     }

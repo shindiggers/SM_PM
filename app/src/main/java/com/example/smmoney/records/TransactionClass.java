@@ -339,7 +339,10 @@ public class TransactionClass extends PocketMoneyRecordClass implements Serializ
 
     public ArrayList<SplitsClass> getSplits() {
         hydrate();
-        return this.splits;
+        if (this.splits == null) {
+            hydrateSplits();
+        }
+        return this.splits != null ? this.splits : new ArrayList<>();
     }
 
     public void setSplits(ArrayList<SplitsClass> newSplits) {
@@ -851,11 +854,31 @@ public class TransactionClass extends PocketMoneyRecordClass implements Serializ
     }
 
     private void dehydratesplits() {
-        for (SplitsClass split : this.splits) {
-            split.setTransactionID(this.transactionID);
-            split.dirty = true;
-            split.saveToDatabase();
+        if (this.splits != null) {
+            for (SplitsClass split : this.splits) {
+                split.setTransactionID(this.transactionID);
+                split.dirty = true;
+                split.saveToDatabase();
+            }
         }
+        // If a transaction has NO splits at all in the database (e.g. from an older bug),
+        // ensure at least one default split exists so INNER JOIN in TransactionDB will never hide the transaction!
+        Cursor c = Database.rawQuery("SELECT count(*) FROM splits WHERE transactionID=?", new String[]{String.valueOf(this.transactionID)});
+        int splitCount = 0;
+        if (c != null) {
+            if (c.moveToFirst()) splitCount = c.getInt(0);
+            c.close();
+        }
+        if (splitCount == 0) {
+            SplitsClass fallbackSplit = new SplitsClass();
+            fallbackSplit.setTransactionID(this.transactionID);
+            fallbackSplit.setCategory(getCategory() != null ? getCategory() : "");
+            fallbackSplit.setAmount(this.subTotal);
+            fallbackSplit.setXrate(1.0);
+            fallbackSplit.dirty = true;
+            fallbackSplit.saveToDatabase();
+        }
+
         this.splits = null;
         if (this.splitsDeleted != null) {
             for (SplitsClass split : this.splitsDeleted) {
@@ -984,54 +1007,32 @@ public class TransactionClass extends PocketMoneyRecordClass implements Serializ
             if (curs.getCount() != 0) {
                 curs.moveToFirst();
                 boolean wasDirty = this.dirty;
-                int col = 1;
-                setDeleted(curs.getInt(0) == 1);
+                setDeleted(curs.getInt(curs.getColumnIndexOrThrow("deleted")) == 1);
                 this.timestamp = new GregorianCalendar();
-                int col2 = col + 1;
-                this.timestamp.setTimeInMillis(((long) curs.getDouble(col)) * 1000);
-                col = col2 + 1;
-                setType(curs.getInt(col2));
+                this.timestamp.setTimeInMillis(((long) curs.getDouble(curs.getColumnIndexOrThrow("timestamp"))) * 1000);
+                setType(curs.getInt(curs.getColumnIndexOrThrow("type")));
                 this.date = new GregorianCalendar();
-                col2 = col + 1;
-                long tempdate = (long) curs.getDouble(col);
-                Log.d("@@@@@@@@@@@@@@@@@@@", " before x 1000 = " + tempdate);
-                Log.d("@@@@@@@@@@@@@@@@@@@", " after x 1000 = " + (tempdate * 1000));
-                this.date.setTimeInMillis(1000 * ((long) curs.getDouble(col)));
-                col = col2 + 1;
-                setCleared(curs.getInt(col2) == 1);
-                col2 = col + 1;
-                setAccount(AccountClass.accountForID(curs.getInt(col)));
-                col = col2 + 1;
-                String str = curs.getString(col2);
-                if (str == null) {
-                    str = "";
-                }
-                setPayee(str);
-                col2 = col + 1;
-                str = curs.getString(col);
-                if (str == null) {
-                    str = "";
-                }
-                setCheckNumber(str);
-                col = col2 + 1;
-                str = curs.getString(col2);
-                if (str == null) {
-                    str = "";
-                }
-                setOfxID(str);
-                col2 = col + 1;
-                str = curs.getString(col);
-                if (str == null) {
-                    str = "";
-                }
-                setImageLocation(str);
-                col = col2 + 1;
-                setSubTotal(curs.getDouble(col2));
-                str = curs.getString(col);
-                if (str == null) {
-                    str = "";
-                }
-                setServerID(str);
+                this.date.setTimeInMillis(1000 * ((long) curs.getDouble(curs.getColumnIndexOrThrow("date"))));
+                setCleared(curs.getInt(curs.getColumnIndexOrThrow("cleared")) == 1);
+                setAccount(AccountClass.accountForID(curs.getInt(curs.getColumnIndexOrThrow("accountID"))));
+                
+                String str = curs.getString(curs.getColumnIndexOrThrow("payee"));
+                setPayee(str != null ? str : "");
+                
+                str = curs.getString(curs.getColumnIndexOrThrow("checkNumber"));
+                setCheckNumber(str != null ? str : "");
+                
+                str = curs.getString(curs.getColumnIndexOrThrow("ofxID"));
+                setOfxID(str != null ? str : "");
+                
+                str = curs.getString(curs.getColumnIndexOrThrow("image"));
+                setImageLocation(str != null ? str : "");
+                
+                setSubTotal(curs.getDouble(curs.getColumnIndexOrThrow("subTotal")));
+                
+                str = curs.getString(curs.getColumnIndexOrThrow("serverID"));
+                setServerID(str != null ? str : "");
+                
                 hydrateSplits();
                 if (!wasDirty && this.dirty) {
                     this.dirty = false;

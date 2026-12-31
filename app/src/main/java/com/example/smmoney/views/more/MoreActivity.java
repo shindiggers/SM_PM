@@ -9,7 +9,6 @@ import androidx.core.app.ActivityOptionsCompat;
 import com.example.smmoney.R;
 import com.example.smmoney.misc.PocketMoneyThemes;
 import com.example.smmoney.views.PocketMoneyActivity;
-import com.example.smmoney.views.accounts.AccountsActivity;
 import com.example.smmoney.views.budgets.BudgetsActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -37,7 +36,7 @@ public class MoreActivity extends PocketMoneyActivity {
         this.bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_accounts) {
-                Intent intent = new Intent(this, AccountsActivity.class);
+                Intent intent = new Intent(this, com.example.smmoney.views.accounts.AccountsComposeActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                 startActivity(intent, ActivityOptionsCompat.makeCustomAnimation(this, R.anim.slide_in_left, R.anim.slide_out_right).toBundle());
                 return true;

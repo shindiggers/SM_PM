@@ -110,12 +110,11 @@ public class TransactionDB {
                 sortFieldString = "t.cleared";
                 break;
             case Enums.kTransactionsSortTypeDateAmount /*8*/:
-                return "(t.date + " + timeOffsetForCurrentTimezone() + ")/86400 " + orderString + ", t.subTotal DESC";
+                return "(t.date + " + timeOffsetForCurrentTimezone() + ")/86400 " + orderString + ", t.subTotal DESC, t.timestamp " + orderString + ", t.transactionID " + orderString;
             default:
-                sortFieldString = "t.date";
-                break;
+                return "t.date " + orderString + ", t.timestamp " + orderString + ", t.transactionID " + orderString;
         }
-        return sortFieldString + " " + orderString;
+        return sortFieldString + " " + orderString + ", t.date " + orderString + ", t.timestamp " + orderString + ", t.transactionID " + orderString;
     }
 
     private static long timeOffsetForCurrentTimezone() {
@@ -330,33 +329,44 @@ public class TransactionDB {
             curs.close();
         } else {
             boolean descending = Prefs.getStringPref(Prefs.NEWESTTRANSACTIONFIRST).equals(SMMoney.getAppContext().getString(R.string.TRANSACTIONS_OPTIONS_DESCENDING));
-            if (descending) {
-                curs.moveToLast();
-            } else {
-                curs.moveToFirst();
-            }
-            while (true) {
+            // When descending is requested:
+            // SQLite returns the rows in the exact DESC order specified by queryWithFilterOrderByClause().
+            // We iterate from top (newest) to bottom (oldest).
+            // But running balance accumulates chronologically (from oldest to newest).
+            // So:
+            // 1. If ASC (oldest first): we read curs from start to end, accumulating runningBalance += amount, and list.add(transaction).
+            // 2. If DESC (newest first): we read curs from start to end, which is in exact DESC order.
+            //    To compute runningBalance accurately from the earliest record, we first collect all transactions,
+            //    compute running balance from earliest to latest, then present in the cursor's order.
+            ArrayList<TransactionClass> orderedTransactions = new ArrayList<>(curs.getCount());
+            while (curs.moveToNext()) {
                 int transactionID = curs.getInt(0);
                 double amount = curs.getDouble(1);
                 TransactionClass transaction = new TransactionClass(transactionID);
                 transaction.setSubTotal(amount);
-                transaction.runningBalance = runningBalance + amount;
-                runningBalance += amount;
                 transaction.dirty = false;
-                if (descending) {
-                    list.add(0, transaction);
-                } else {
-                    list.add(transaction);
-                }
-                if (descending) {
-                    if (!curs.moveToPrevious()) {
-                        break;
-                    }
-                } else if (!curs.moveToNext()) {
-                    break;
-                }
+                orderedTransactions.add(transaction);
             }
             curs.close();
+
+            if (descending) {
+                // orderedTransactions is [newest, ..., oldest].
+                // Accumulate running balance from oldest (end of list) to newest (start of list).
+                for (int i = orderedTransactions.size() - 1; i >= 0; i--) {
+                    TransactionClass tx = orderedTransactions.get(i);
+                    runningBalance += tx.getSubTotal();
+                    tx.runningBalance = runningBalance;
+                }
+                list.addAll(orderedTransactions);
+            } else {
+                // orderedTransactions is [oldest, ..., newest].
+                for (int i = 0; i < orderedTransactions.size(); i++) {
+                    TransactionClass tx = orderedTransactions.get(i);
+                    runningBalance += tx.getSubTotal();
+                    tx.runningBalance = runningBalance;
+                }
+                list.addAll(orderedTransactions);
+            }
         }
         return list;
     }

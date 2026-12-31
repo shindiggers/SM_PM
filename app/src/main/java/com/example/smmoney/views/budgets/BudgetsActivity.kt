@@ -8,15 +8,11 @@ import androidx.activity.viewModels
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.ActivityOptionsCompat
 import com.example.smmoney.R
-import com.example.smmoney.misc.Enums
 import com.example.smmoney.misc.PocketMoneyThemes
-import com.example.smmoney.records.FilterClass
 import com.example.smmoney.theme.SMMoneyTheme
 import com.example.smmoney.views.PocketMoneyActivity
-import com.example.smmoney.views.accounts.AccountsActivity
 import com.example.smmoney.views.more.MoreActivity
 import com.example.smmoney.views.reports.ReportsHubActivity
-import com.example.smmoney.views.transactions.TransactionsActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class BudgetsActivity : PocketMoneyActivity() {
@@ -41,24 +37,9 @@ class BudgetsActivity : PocketMoneyActivity() {
             SMMoneyTheme {
                 BudgetsScreen(
                     viewModel = viewModel,
-                    onNavigateToTransactions = { category, periodRange ->
-                        val intent = Intent(this, TransactionsActivity::class.java).apply {
-                            val filter = FilterClass().apply {
-                                this.category = category.category + if (category.includeSubcategories) "%" else ""
-                                date = getString(R.string.FILTER_DATES_CUSTOM)
-                                dateFrom = periodRange.startDate
-                                dateTo = periodRange.endDate
-                                filterName = category.category
-                                setCustomFilter(true)
-                            }
-                            putExtra("FROM_BUDGETS", true)
-                            val isIncome = category.type == Enums.kCategoryIncome
-                            putExtra(
-                                "BUDGET_TITLE",
-                                getString(if (isIncome) R.string.BUDGET_SUMMARY_ACTUAL_INCOME else R.string.BUDGET_SUMMARY_ACTUAL_EXPENSES)
-                            )
-                            putExtra("BUDGET_PERIOD", periodRange.formattedRange)
-                            putExtra("Filter", filter)
+                    onNavigateToTransactions = { category, (_, _) ->
+                        val intent = Intent(this, com.example.smmoney.views.transactions.TransactionRegisterActivity::class.java).apply {
+                            putExtra("CATEGORY_NAME", category.category)
                         }
                         startActivity(intent)
                     },
@@ -83,7 +64,7 @@ class BudgetsActivity : PocketMoneyActivity() {
             setOnItemSelectedListener { item ->
                 when (item.itemId) {
                     R.id.nav_accounts -> {
-                        val intent = Intent(this@BudgetsActivity, AccountsActivity::class.java)
+                        val intent = Intent(this@BudgetsActivity, com.example.smmoney.views.accounts.AccountsComposeActivity::class.java)
                         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         startActivity(
                             intent,
